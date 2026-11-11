@@ -39,7 +39,7 @@ for (const p of writeupOnly) line(`  - ${p.name}`);
 // 4. Content checks.
 const problems: string[] = [];
 const scan = (label: string, text: string) => {
-  if (/2014/.test(text)) problems.push(`${label}: contains an em dash`);
+  if (/—/.test(text)) problems.push(`${label}: contains an em dash`);
   if (/\[[^\]]*\]/.test(text) && !/^\[\d/.test(text)) problems.push(`${label}: contains a bracketed placeholder`);
 };
 for (const p of projects) {
