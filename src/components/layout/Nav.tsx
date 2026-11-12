@@ -2,86 +2,112 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 import { useUI } from "@/components/providers/UIProvider";
-import { BreakerSwitch } from "./BreakerSwitch";
 import { site } from "@/data/site";
+import { usePrefersReducedMotion } from "@/lib/hooks";
 
-const links = [
-  { href: "/#lab", label: "Work" },
-  { href: "/#experience", label: "Experience" },
-  { href: "/#writing", label: "Writing" },
-  { href: "/#contact", label: "Contact" },
-];
-
+/**
+ * Floating pill navigation: a rounded bar centered over the page with a solid
+ * offset shadow, the active section filled in ink, and round utility buttons.
+ */
 export function Nav() {
-  const { recruiterMode, setRecruiterMode, setPaletteOpen } = useUI();
+  const { theme, toggleTheme, recruiterMode, setRecruiterMode, setPaletteOpen, activeSection, setActiveSection } = useUI();
   const pathname = usePathname();
+  const reduced = usePrefersReducedMotion();
   const onHome = pathname === "/";
+  const active = pathname === "/resume" ? "resume" : onHome && !recruiterMode ? activeSection : null;
+  const isDark = theme === "dark";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] backdrop-blur-md">
-      <nav
-        aria-label="Primary"
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6"
-      >
-        <Link
-          href="/"
-          className="group flex items-center gap-2.5"
-          aria-label={`${site.name}, home`}
-        >
-          <span className="relative grid h-8 w-8 place-items-center rounded-full border border-line-strong bg-bg-elev font-mono text-[11px] font-medium text-accent">
-            ME
-            <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-accent shadow-[var(--glow)]" />
-          </span>
-          <span className="hidden font-heading text-sm font-medium tracking-tight sm:block">
-            {site.name}
-          </span>
+    <header className="print-hidden pointer-events-none sticky top-0 z-40 px-3 pt-4 sm:pt-5">
+      <nav aria-label="Primary" className="nav-pill pointer-events-auto mx-auto flex w-fit max-w-full items-center gap-1.5 p-1.5">
+        <Link href="/" className="nav-mark" aria-label={`${site.name}, home`}>
+          ME
         </Link>
 
-        <div className="hidden items-center gap-1 md:flex">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="rounded-md px-3 py-2 text-sm text-muted transition-colors hover:bg-surface hover:text-fg"
-            >
-              {l.label}
-            </Link>
-          ))}
-        </div>
+        <span className="nav-divider hidden md:block" aria-hidden="true" />
 
-        <div className="flex items-center gap-2">
-          {onHome && (
-            <button
-              type="button"
-              onClick={() => setRecruiterMode(!recruiterMode)}
-              aria-pressed={recruiterMode}
-              className="chip h-10 gap-2 px-3 text-xs"
-              title="Collapse the site into a recruiter summary"
-            >
-              <span
-                className={`h-2 w-2 rounded-full transition-colors ${recruiterMode ? "bg-accent" : "bg-muted"}`}
-                aria-hidden="true"
+        <ul className="hidden items-center md:flex" role="list">
+          {site.nav.map((item) => {
+            const isActive = active === item.id;
+            return (
+              <li key={item.id} className="relative">
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-pill"
+                    className="nav-active absolute inset-0 rounded-full"
+                    transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 40 }}
+                    aria-hidden="true"
+                  />
+                )}
+                <Link
+                  href={item.href}
+                  aria-current={isActive ? "location" : undefined}
+                  onClick={() => {
+                    if (item.href.startsWith("/#")) setActiveSection(item.id);
+                  }}
+                  className={`nav-link relative z-10 block rounded-full px-3.5 py-2.5 text-sm lg:px-4 ${isActive ? "is-active" : ""}`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        <span className="nav-divider hidden md:block" aria-hidden="true" />
+
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="nav-round"
+          aria-label="Open command palette"
+          title="Command palette (Ctrl or Cmd + K)"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
+            <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="nav-round"
+          role="switch"
+          aria-checked={isDark}
+          aria-label={isDark ? "Switch to Blueprint light theme" : "Switch to Night Ops dark theme"}
+          title={isDark ? "Switch to Blueprint" : "Switch to Night Ops"}
+        >
+          {isDark ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
+              <path
+                d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
               />
-              <span className="hidden sm:inline">30-second view</span>
-              <span className="sm:hidden">30s</span>
-            </button>
+            </svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            </svg>
           )}
+        </button>
+
+        {onHome && (
           <button
             type="button"
-            onClick={() => setPaletteOpen(true)}
-            className="chip h-10 gap-2 px-3 text-xs"
-            aria-label="Open command palette"
-            title="Command palette (Ctrl or Cmd + K)"
+            onClick={() => setRecruiterMode(!recruiterMode)}
+            aria-pressed={recruiterMode}
+            className="nav-cta"
+            title="Collapse the site into a recruiter summary"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
-              <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-            <kbd className="hidden text-[10px] text-muted sm:inline">Ctrl K</kbd>
+            {recruiterMode ? "full site" : "30s view"}
           </button>
-          <BreakerSwitch />
-        </div>
+        )}
       </nav>
     </header>
   );

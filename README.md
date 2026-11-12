@@ -30,7 +30,7 @@ npm run predeploy-check  # list in-progress projects, hidden projects and missin
 
 ## Themes
 
-Night Ops (dark) and Blueprint (light) are both fully designed. The breaker switch in the nav toggles between them, the choice is remembered, and the system preference is respected on first visit.
+Night Ops (dark) and Blueprint (light) are both fully designed. The round theme button in the nav toggles between them, the choice is remembered, and the system preference is respected on first visit.
 
 ## Keyboard
 
