@@ -28,6 +28,34 @@ export function seatsafe(): Sim {
   let resetTimer = -1;
   let rand = mulberry32(7);
   const hot = [37, 38, 53, 54, 69, 70];
+  let gridCache: HTMLCanvasElement | null = null;
+  let gridKey = "";
+
+  /** The empty seat outlines never change, so they are drawn once to an offscreen canvas. */
+  const emptyGrid = (env: SimEnv): HTMLCanvasElement | null => {
+    const key = `${env.w}x${env.h}:${env.pal.line}`;
+    if (gridCache && gridKey === key) return gridCache;
+    if (typeof document === "undefined") return null;
+    const { s, ox, oy } = cell(env);
+    const dpr = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
+    const c = document.createElement("canvas");
+    c.width = Math.round(env.w * dpr);
+    c.height = Math.round(env.h * dpr);
+    const g = c.getContext("2d");
+    if (!g) return null;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.strokeStyle = env.pal.line;
+    g.lineWidth = 1;
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const col = i % COLS;
+      const row = Math.floor(i / COLS);
+      roundRect(g, ox + col * s + 1.5, oy + row * s + 1.5, s - 3, s - 3, 2);
+      g.stroke();
+    }
+    gridCache = c;
+    gridKey = key;
+    return c;
+  };
 
   const cell = (env: SimEnv) => {
     const padX = 14;
@@ -98,21 +126,15 @@ export function seatsafe(): Sim {
     draw(c, env) {
       const { s, ox, oy } = cell(env);
       const { pal } = env;
+      const grid = emptyGrid(env);
+      if (grid) c.drawImage(grid, 0, 0, env.w, env.h);
+      c.fillStyle = rgba(env.lane, pal.glow ? 0.75 : 0.85);
       for (let i = 0; i < seats.length; i++) {
+        if (!seats[i]) continue;
         const col = i % COLS;
         const row = Math.floor(i / COLS);
-        const x = ox + col * s + 1.5;
-        const y = oy + row * s + 1.5;
-        const size = s - 3;
-        roundRect(c, x, y, size, size, 2);
-        if (seats[i]) {
-          c.fillStyle = rgba(env.lane, pal.glow ? 0.75 : 0.85);
-          c.fill();
-        } else {
-          c.strokeStyle = pal.line;
-          c.lineWidth = 1;
-          c.stroke();
-        }
+        roundRect(c, ox + col * s + 1.5, oy + row * s + 1.5, s - 3, s - 3, 2);
+        c.fill();
       }
       for (const f of flashes) {
         const col = f.seat % COLS;

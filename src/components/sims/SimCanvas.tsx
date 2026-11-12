@@ -94,11 +94,15 @@ export function SimCanvas({
   useEffect(() => {
     if (!animate) return;
     lastRef.current = performance.now();
+    // Capped near 30fps: these are small illustrations, and shorter, rarer frames
+    // keep the main thread free on slow devices.
     const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - lastRef.current) / 1000);
+      rafRef.current = requestAnimationFrame(loop);
+      const elapsed = now - lastRef.current;
+      if (elapsed < 30) return;
+      const dt = Math.min(0.05, elapsed / 1000);
       lastRef.current = now;
       render(dt);
-      rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
     return () => {

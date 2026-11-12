@@ -183,7 +183,7 @@ export function ArchitectureDiagram({ arch, lane }: { arch: Architecture; lane: 
                 onMouseLeave={() => setActive(null)}
                 onFocus={() => setActive(n.id)}
                 onBlur={() => setActive(null)}
-                className="cursor-default outline-none"
+                className="arch-node cursor-default outline-none"
                 opacity={dim ? 0.4 : 1}
                 style={{ transition: "opacity 160ms" }}
               >

@@ -15,12 +15,13 @@ interface Packet {
 }
 
 interface Hit {
-  lane: LaneId;
+  lane: LaneId | "all";
   x: number;
   y: number;
 }
 
 const graph = buildGraph();
+const projectCount = graph.projectNodes.length;
 
 function hexToRgba(hex: string, a: number): string {
   const h = hex.replace("#", "");
@@ -31,11 +32,14 @@ function hexToRgba(hex: string, a: number): string {
 }
 
 /**
- * The hero graph: nine lane nodes, projects orbiting their primary lane,
- * edges between lanes that share projects, and packets travelling along them.
+ * The Systems Map at the top of the Projects section: nine lane nodes on a wide
+ * ellipse, projects orbiting their primary lane, edges between lanes that share
+ * projects, packets travelling along them, and a centre node with the project
+ * count. Hover a lane for its project list; click to filter the grid. The active
+ * filter tile is mirrored here as a highlighted lane.
  */
 export function SystemsMap() {
-  const { theme, focusLane } = useUI();
+  const { theme, lane: activeLane, focusLane } = useUI();
   const reduced = usePrefersReducedMotion();
   const pageVisible = usePageVisible();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -43,7 +47,8 @@ export function SystemsMap() {
   const size = useSize(wrapRef);
   const inView = useInView(wrapRef, { threshold: 0.05 });
   const [hover, setHover] = useState<Hit | null>(null);
-  const hoverRef = useRef<LaneId | null>(null);
+  const hoverRef = useRef<LaneId | "all" | null>(null);
+  const activeRef = useRef<LaneId | "all">(activeLane);
   const focus = useRef<number[]>(lanes.map(() => 0));
   const packets = useRef<Packet[]>([]);
   const spawnAcc = useRef<number[]>(graph.edges.map(() => 0));
@@ -58,19 +63,23 @@ export function SystemsMap() {
     const w = size.width;
     const h = size.height;
     const s = Math.min(w, h);
-    const lanePos = graph.laneNodes.map((n) => ({
-      x: w / 2 + (n.nx - 0.5) * s,
-      y: h / 2 + (n.ny - 0.5) * s,
-      r: Math.min(34, Math.max(19, 14 + n.count * 2.4)) * (s / 520),
-    }));
+    const scale = Math.min(1.1, Math.max(0.75, h / 520));
     const cx = w / 2;
     const cy = h / 2;
+    // Lane nodes sit on an ellipse that uses the width of the container.
+    const ry = h * 0.33;
+    const rx = Math.min(w * 0.4, ry * 2.6);
+    const lanePos = graph.laneNodes.map((n) => ({
+      x: cx + ((n.nx - 0.5) / 0.315) * rx,
+      y: cy + ((n.ny - 0.5) / 0.315) * ry,
+      r: Math.min(34, Math.max(19, 14 + n.count * 2.4)) * scale,
+    }));
     const edgeGeo = graph.edges.map((e) => {
       const a = lanePos[e.a];
       const b = lanePos[e.b];
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2;
-      // Bow each edge away from the centre so chords do not pile up in the middle.
+      // Bow each edge away from the centre so chords do not pile up on the hub.
       const dx = mx - cx;
       const dy = my - cy;
       const d = Math.hypot(dx, dy) || 1;
@@ -78,7 +87,8 @@ export function SystemsMap() {
       const bow = Math.min(0.28 * len, s * 0.16);
       return { cx: mx + (dx / d) * bow, cy: my + (dy / d) * bow };
     });
-    return { w, h, s, lanePos, edgeGeo, cx, cy };
+    const hubR = 46 * scale;
+    return { w, h, s, scale, lanePos, edgeGeo, cx, cy, hubR };
   }, [size]);
 
   const draw = useCallback(
@@ -87,18 +97,22 @@ export function SystemsMap() {
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
-      const { w, h, s, lanePos, edgeGeo } = geometry;
+      const { w, h, scale, lanePos, edgeGeo, cx, cy, hubR } = geometry;
       if (w === 0 || h === 0) return;
       const pal = palettes[theme];
       const laneColor = (id: LaneId) => (theme === "dark" ? laneById[id].dark : laneById[id].light);
-      const mono = `500 ${Math.max(10, 11 * (s / 520))}px ${getComputedStyle(canvas).getPropertyValue("--font-mono") || "monospace"}`;
-      const heading = `700 ${Math.max(11, 13 * (s / 520))}px ${getComputedStyle(canvas).getPropertyValue("--font-heading") || "sans-serif"}`;
+      const monoFamily = getComputedStyle(canvas).getPropertyValue("--font-mono") || "monospace";
+      const headingFamily = getComputedStyle(canvas).getPropertyValue("--font-heading") || "sans-serif";
+      const mono = `500 ${Math.round(11 * scale)}px ${monoFamily}`;
+      const heading = `700 ${Math.round(13 * scale)}px ${headingFamily}`;
       const t = timeRef.current;
-      const hovered = hoverRef.current;
+      const hovered = hoverRef.current === "all" ? null : hoverRef.current;
+      const active = activeRef.current === "all" ? null : activeRef.current;
 
-      // Ease per-lane focus values.
+      // Ease per-lane focus values: hover wins, otherwise the active filter is lit.
       for (let i = 0; i < lanes.length; i++) {
-        const target = hovered === null ? 0 : lanes[i].id === hovered ? 1 : -1;
+        const id = lanes[i].id;
+        const target = hovered !== null ? (id === hovered ? 1 : -1) : active === id ? 1 : 0;
         const cur = focus.current[i];
         focus.current[i] = reduced ? target : cur + (target - cur) * Math.min(1, dt * 10);
       }
@@ -109,15 +123,21 @@ export function SystemsMap() {
 
       ctx.clearRect(0, 0, w, h);
 
-      // Reference ring, like a dimension circle on a drawing.
-      ctx.save();
-      ctx.setLineDash([3, 6]);
-      ctx.strokeStyle = pal.line;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(w / 2, h / 2, s * 0.36, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+      // Spokes from the hub to each lane.
+      lanePos.forEach((p, i) => {
+        const id = lanes[i].id;
+        const related = hovered === null || id === hovered;
+        const dx = p.x - cx;
+        const dy = p.y - cy;
+        const d = Math.hypot(dx, dy) || 1;
+        const lit = hovered === id || (hovered === null && active === id);
+        ctx.strokeStyle = lit ? hexToRgba(laneColor(id), 0.55) : related ? pal.line : "rgba(128,128,128,0.06)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx + (dx / d) * (hubR + 6), cy + (dy / d) * (hubR + 6));
+        ctx.lineTo(p.x - (dx / d) * p.r, p.y - (dy / d) * p.r);
+        ctx.stroke();
+      });
 
       // Edges.
       graph.edges.forEach((e, i) => {
@@ -125,8 +145,12 @@ export function SystemsMap() {
         const b = lanePos[e.b];
         const g = edgeGeo[i];
         const related = hovered !== null && (e.aId === hovered || e.bId === hovered);
-        const alpha = hovered === null ? 0.28 : related ? 0.75 : 0.08;
-        ctx.strokeStyle = related ? hexToRgba(laneColor(hovered as LaneId), alpha) : pal.glow ? `rgba(148,163,184,${alpha})` : `rgba(30,58,138,${alpha})`;
+        const alpha = hovered === null ? 0.22 : related ? 0.7 : 0.06;
+        ctx.strokeStyle = related
+          ? hexToRgba(laneColor(hovered as LaneId), alpha)
+          : pal.glow
+            ? `rgba(148,163,184,${alpha})`
+            : `rgba(30,58,138,${alpha})`;
         ctx.lineWidth = 0.8 + e.weight * 0.45;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -162,7 +186,7 @@ export function SystemsMap() {
         const [x, y] = quad(a.x, a.y, g.cx, g.cy, b.x, b.y, tt);
         const col = laneColor(e.colorFrom);
         const related = hovered === null || e.aId === hovered || e.bId === hovered;
-        const alpha = related ? 1 : 0.15;
+        const alpha = related ? 0.85 : 0.12;
         if (pal.glow) {
           const grad = ctx.createRadialGradient(x, y, 0, x, y, 7);
           grad.addColorStop(0, hexToRgba(col, 0.5 * alpha));
@@ -182,7 +206,7 @@ export function SystemsMap() {
       for (const p of graph.projectNodes) {
         const lane = lanePos[p.laneIndex];
         const ang = p.angle0 + (reduced ? 0 : t * p.speed);
-        const orbitR = lane.r + 10 + p.orbit * 9 * (s / 520);
+        const orbitR = lane.r + 10 + p.orbit * 9 * scale;
         const x = lane.x + Math.cos(ang) * orbitR;
         const y = lane.y + Math.sin(ang) * orbitR;
         const lit = hovered !== null && p.lanes.includes(hovered);
@@ -236,7 +260,17 @@ export function SystemsMap() {
             ctx.stroke();
           }
         }
-        // Count inside.
+        // The active filter gets a dashed selection ring so the tiles and the map agree.
+        if (active === n.id) {
+          ctx.save();
+          ctx.setLineDash([3, 4]);
+          ctx.strokeStyle = hexToRgba(col, 0.9);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, r + 9, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.font = heading;
         ctx.fillStyle = hexToRgba(col, dim);
         ctx.textAlign = "center";
@@ -244,23 +278,61 @@ export function SystemsMap() {
         ctx.fillText(String(n.count), pos.x, pos.y + 1);
       });
 
+      // Hub: the live project count.
+      {
+        const hubHot = hoverRef.current === "all";
+        if (pal.glow) {
+          const grad = ctx.createRadialGradient(cx, cy, hubR * 0.8, cx, cy, hubR * 2);
+          grad.addColorStop(0, hexToRgba(pal.accent, hubHot ? 0.3 : 0.18));
+          grad.addColorStop(1, hexToRgba(pal.accent, 0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, hubR * 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = pal.glow ? pal.surface : pal.bg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, hubR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = hubHot ? 2 : 1.5;
+        ctx.stroke();
+        if (!pal.glow) {
+          ctx.save();
+          ctx.setLineDash([2, 4]);
+          ctx.strokeStyle = hexToRgba(pal.accent, 0.6);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, hubR + 7, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `800 ${Math.round(22 * scale)}px ${headingFamily}`;
+        ctx.fillStyle = pal.text;
+        ctx.fillText(String(projectCount), cx, cy - 6 * scale);
+        ctx.font = `500 ${Math.round(10 * scale)}px ${monoFamily}`;
+        ctx.fillStyle = pal.muted;
+        ctx.fillText("projects", cx, cy + 12 * scale);
+      }
+
       // Labels last, outside the orbit band, with a halo so orbiting dots never cut through them.
       graph.laneNodes.forEach((n, i) => {
         const pos = lanePos[i];
         const f = Math.max(0, focus.current[i]);
         const dim = dimFor(i);
-        const dx = pos.x - w / 2;
-        const dy = pos.y - h / 2;
+        const dx = pos.x - cx;
+        const dy = pos.y - cy;
         const d = Math.hypot(dx, dy) || 1;
-        const offset = pos.r + 34 * (s / 520);
+        const offset = pos.r + 34 * scale;
         let lx = pos.x + (dx / d) * offset;
         let ly = pos.y + (dy / d) * offset;
         ctx.font = mono;
         const tw = ctx.measureText(n.label).width;
-        const sideways = Math.abs(dx) >= s * 0.12;
+        const sideways = Math.abs(dx) >= w * 0.08;
         let align: CanvasTextAlign = sideways ? (dx > 0 ? "left" : "right") : "center";
         let baseline: CanvasTextBaseline = sideways ? "middle" : dy > 0 ? "top" : "bottom";
-        // If a side label would run off the canvas, tuck it under (or over) the node instead.
         if ((align === "left" && lx + tw > w - 4) || (align === "right" && lx - tw < 4)) {
           align = "center";
           baseline = dy > 0 ? "top" : "bottom";
@@ -273,12 +345,18 @@ export function SystemsMap() {
         ctx.lineWidth = 4;
         ctx.strokeStyle = pal.bg;
         ctx.strokeText(n.label, lx, ly);
-        ctx.fillStyle = hexToRgba(pal.text === "#e6edf7" ? "#e6edf7" : "#15213a", (0.78 + f * 0.22) * dim);
+        ctx.fillStyle = hexToRgba(pal.text, (0.78 + f * 0.22) * dim);
         ctx.fillText(n.label, lx, ly);
       });
     },
     [geometry, theme, reduced],
   );
+
+  // Mirror the filter tiles: when the active lane changes, redraw.
+  useEffect(() => {
+    activeRef.current = activeLane;
+    if (!animate) draw(0);
+  }, [activeLane, animate, draw]);
 
   // Resize the backing store.
   useEffect(() => {
@@ -292,7 +370,7 @@ export function SystemsMap() {
     draw(0);
   }, [size, draw]);
 
-  // Animation loop.
+  // Animation loop, capped near 30fps. Paused off screen, in background tabs and under reduced motion.
   useEffect(() => {
     if (!animate) {
       draw(0);
@@ -300,11 +378,13 @@ export function SystemsMap() {
     }
     lastRef.current = performance.now();
     const loop = (now: number) => {
-      const dt = Math.min(0.05, (now - lastRef.current) / 1000);
+      rafRef.current = requestAnimationFrame(loop);
+      const elapsed = now - lastRef.current;
+      if (elapsed < 30) return;
+      const dt = Math.min(0.05, elapsed / 1000);
       lastRef.current = now;
       timeRef.current += dt;
       draw(dt);
-      rafRef.current = requestAnimationFrame(loop);
     };
     rafRef.current = requestAnimationFrame(loop);
     return () => {
@@ -322,12 +402,13 @@ export function SystemsMap() {
   }, [draw]);
 
   const hitTest = useCallback(
-    (x: number, y: number): LaneId | null => {
-      const { lanePos } = geometry;
+    (x: number, y: number): LaneId | "all" | null => {
+      const { lanePos, cx, cy, hubR } = geometry;
       for (let i = 0; i < lanePos.length; i++) {
         const p = lanePos[i];
         if (Math.hypot(p.x - x, p.y - y) <= p.r + 8) return lanes[i].id;
       }
+      if (Math.hypot(cx - x, cy - y) <= hubR + 4) return "all";
       return null;
     },
     [geometry],
@@ -357,17 +438,17 @@ export function SystemsMap() {
     if (lane) focusLane(lane);
   };
 
-  const tipLane = hover ? laneById[hover.lane] : null;
-  const tipCount = hover ? graph.laneNodes.find((n) => n.id === hover.lane)?.count ?? 0 : 0;
+  const tipLane = hover && hover.lane !== "all" ? laneById[hover.lane] : null;
+  const tipCount = tipLane ? graph.laneNodes.find((n) => n.id === tipLane.id)?.count ?? 0 : 0;
 
   return (
-    <div ref={wrapRef} className="relative aspect-square w-full">
+    <div ref={wrapRef} className="relative h-[480px] w-full xl:h-[540px]">
       <canvas
         ref={canvasRef}
         className="h-full w-full"
         style={{ cursor: hover ? "pointer" : "default", touchAction: "manipulation" }}
         role="img"
-        aria-label="Systems map: nine engineering lanes with projects orbiting them and packets travelling along the edges between lanes that share projects. Use the lane list below to filter the Project Lab."
+        aria-label={`Systems map: ${projectCount} projects across nine engineering lanes, with projects orbiting their home lane and packets travelling along the edges between lanes that share projects. Use the lane tiles below to filter the projects.`}
         onPointerMove={onMove}
         onPointerLeave={onLeave}
         onClick={onClick}
@@ -404,7 +485,7 @@ export function SystemsMap() {
       <ul className="sr-only-focusable absolute left-0 top-0 z-10 flex flex-wrap gap-2 rounded-lg bg-bg-elev p-3" aria-label="Lanes on the map">
         {graph.laneNodes.map((n) => (
           <li key={n.id}>
-            <button type="button" className="chip" data-lane={n.id} onClick={() => focusLane(n.id)}>
+            <button type="button" className="chip" data-lane={n.id} aria-pressed={activeLane === n.id} onClick={() => focusLane(n.id)}>
               {laneById[n.id].name}: {n.count} projects
             </button>
           </li>
