@@ -1,6 +1,6 @@
 import type { LaneId } from "./lanes";
 
-export type Status = "shipped" | "in-progress";
+export type Status = "shipped" | "in-progress" | "planned";
 
 export type SimId =
   | "seatsafe"
@@ -37,6 +37,11 @@ export interface Metric {
   label: string;
 }
 
+export interface ProjectLink {
+  label: string;
+  href: string;
+}
+
 export interface Project {
   slug: string;
   /** Short name used on cards and the map. */
@@ -56,8 +61,8 @@ export interface Project {
   tradeoff?: string;
   /** Shown in the default "All" view. Only shipped projects may be featured. */
   featured?: boolean;
-  repo?: string;
-  live?: string;
+  /** Public links. Only rendered for shipped projects without noPublicCode. */
+  links?: ProjectLink[];
   /** Write-up only, no code links even when shipped. */
   noPublicCode?: boolean;
   sim?: SimId;

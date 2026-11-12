@@ -54,7 +54,7 @@ export const lanes: Lane[] = [
     blurb: "Products people use, from the database to the pixel.",
     hue: 145,
     dark: "#4ade80",
-    light: "#15803d",
+    light: "#166534",
   },
   {
     id: "backend",
@@ -74,7 +74,7 @@ export const lanes: Lane[] = [
     blurb: "Pipelines that move data fast and keep it clean.",
     hue: 45,
     dark: "#fbbf24",
-    light: "#a16207",
+    light: "#854d0e",
   },
   {
     id: "datasci",
@@ -84,7 +84,7 @@ export const lanes: Lane[] = [
     blurb: "Experiments, forecasts and honest statistics.",
     hue: 85,
     dark: "#b5e550",
-    light: "#4d7c0f",
+    light: "#3f6212",
   },
   {
     id: "cloud",
@@ -94,7 +94,7 @@ export const lanes: Lane[] = [
     blurb: "Infrastructure as code, observability and SLOs.",
     hue: 20,
     dark: "#fb923c",
-    light: "#c2410c",
+    light: "#a3380a",
   },
   {
     id: "systems",

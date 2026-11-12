@@ -43,9 +43,9 @@ export const palettes = {
     text: "#15213a",
     muted: "#4b5873",
     accent: "#1d4ed8",
-    good: "#15803d",
+    good: "#166534",
     bad: "#be123c",
-    warn: "#a16207",
+    warn: "#854d0e",
     glow: false,
   },
 } as const;
