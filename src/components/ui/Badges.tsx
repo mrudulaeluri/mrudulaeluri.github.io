@@ -1,22 +1,33 @@
 import { laneById, type LaneId } from "@/data/lanes";
 import type { Status } from "@/data/types";
-import { splitBold } from "@/lib/projects";
+import { splitBold, statusLabel } from "@/lib/projects";
+
+const statusStyles: Record<Status, { ring: string; text: string; dot: string }> = {
+  shipped: {
+    ring: "border-[color-mix(in_oklab,var(--good)_50%,transparent)]",
+    text: "text-good",
+    dot: "bg-good",
+  },
+  "in-progress": {
+    ring: "border-[color-mix(in_oklab,var(--warn)_55%,transparent)]",
+    text: "text-warn",
+    dot: "bg-warn",
+  },
+  planned: {
+    ring: "border-dashed border-line-strong",
+    text: "text-muted",
+    dot: "bg-transparent border border-muted",
+  },
+};
 
 export function StatusBadge({ status, className = "" }: { status: Status; className?: string }) {
-  const shipped = status === "shipped";
+  const s = statusStyles[status];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] leading-4 ${
-        shipped
-          ? "border-[color-mix(in_oklab,var(--good)_50%,transparent)] text-good"
-          : "border-[color-mix(in_oklab,var(--warn)_50%,transparent)] text-warn"
-      } ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] leading-4 ${s.ring} ${s.text} ${className}`}
     >
-      <span
-        className={`h-1.5 w-1.5 rounded-full ${shipped ? "bg-good" : "bg-warn"}`}
-        aria-hidden="true"
-      />
-      {shipped ? "Shipped" : "In Progress"}
+      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
+      {statusLabel[status]}
     </span>
   );
 }

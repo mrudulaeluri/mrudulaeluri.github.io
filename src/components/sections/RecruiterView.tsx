@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { site } from "@/data/site";
+import { skillGroups } from "@/data/skills";
 import { getProject } from "@/lib/projects";
 import { LaneDots, StatusBadge } from "@/components/ui/Badges";
 import { CopyEmailButton } from "./Contact";
@@ -14,8 +15,13 @@ export function RecruiterView() {
   return (
     <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16" aria-label="30-second summary">
       <p className="section-label">30-second view</p>
-      <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{site.name}</h1>
-      <p className="mt-2 font-heading text-xl text-fg">{site.positioning}</p>
+      <div className="mt-4 flex items-center gap-4">
+        <img src={site.photo.src} srcSet={site.photo.srcSet} alt={site.photo.alt} width={72} height={72} className="h-18 w-18 rounded-full border-2 border-accent bg-bg-elev object-cover" />
+        <div>
+          <h1 className="display text-3xl sm:text-4xl">{site.name}</h1>
+          <p className="mt-1 font-heading text-lg font-semibold text-fg">{site.positioning}</p>
+        </div>
+      </div>
       <p className="mt-3 max-w-2xl text-muted">{site.subtitle}</p>
 
       <ul className="mt-6 flex flex-wrap gap-2 font-mono text-xs">
@@ -31,7 +37,7 @@ export function RecruiterView() {
       <ol className="grid gap-3">
         {top.map((p) =>
           p ? (
-            <li key={p.slug} className="card p-4">
+            <li key={p.slug} className="card p-4" data-lane={p.lanes[0]}>
               <div className="flex flex-wrap items-center gap-2.5">
                 <LaneDots lanes={p.lanes} />
                 <StatusBadge status={p.status} />
@@ -49,14 +55,23 @@ export function RecruiterView() {
         )}
       </ol>
 
-      <h2 className="section-label mt-10 mb-3">stack</h2>
-      <ul className="flex flex-wrap gap-1.5">
-        {site.recruiterStack.map((s) => (
-          <li key={s} className="rounded-md border border-line bg-surface px-2 py-1 font-mono text-xs">
-            {s}
-          </li>
+      <h2 className="section-label mt-10 mb-3">skills</h2>
+      <dl className="grid gap-2 sm:grid-cols-2">
+        {skillGroups.map((g) => (
+          <div key={g.id} className="flex gap-2 text-sm" data-lane={g.lane ?? "accent"}>
+            <dt className="shrink-0 font-mono text-xs" style={{ color: "var(--lane)" }}>
+              {g.title}
+            </dt>
+            <dd className="text-muted">{g.skills.slice(0, 6).map((s) => s.name).join(", ")}</dd>
+          </div>
         ))}
-      </ul>
+      </dl>
+      <p className="mt-3 font-mono text-xs text-muted">
+        <button type="button" className="link" onClick={() => setRecruiterMode(false)}>
+          Full skills section
+        </button>{" "}
+        · <Link href="/resume" className="link">Resume page</Link>
+      </p>
 
       <h2 className="section-label mt-10 mb-3">contact</h2>
       <div className="flex flex-wrap gap-2.5">
@@ -64,9 +79,9 @@ export function RecruiterView() {
         <a href={`mailto:${site.email}`} className="btn">
           {site.email}
         </a>
-        <a href={site.resume} className="btn" target="_blank" rel="noreferrer">
+        <Link href="/resume" className="btn">
           Resume
-        </a>
+        </Link>
         <a href={site.linkedin} className="btn" target="_blank" rel="noreferrer">
           LinkedIn
         </a>

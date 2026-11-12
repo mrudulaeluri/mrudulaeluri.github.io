@@ -3,7 +3,7 @@ import { Section } from "@/components/ui/Section";
 
 export function Writing() {
   return (
-    <Section id="writing" label="docs/" title="Writing & Research">
+    <Section id="writing">
       <ul className="grid max-w-3xl gap-4">
         {site.writing.map((w) => (
           <li key={w.title} className="card px-5 py-5">
@@ -12,7 +12,7 @@ export function Writing() {
               <span aria-hidden="true">·</span>
               <span className="text-warn">{w.status}</span>
             </div>
-            <h3 className="mt-2 text-lg font-semibold">{w.title}</h3>
+            <h3 className="mt-2 text-xl font-bold">{w.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">{w.summary}</p>
           </li>
         ))}

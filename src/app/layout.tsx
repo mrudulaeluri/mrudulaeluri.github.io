@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import dynamic from "next/dynamic";
+import { Bricolage_Grotesque, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { site } from "@/data/site";
 import { themeInitScript } from "@/lib/theme";
@@ -7,13 +8,14 @@ import { UIProvider } from "@/components/providers/UIProvider";
 import { Nav } from "@/components/layout/Nav";
 import { Footer } from "@/components/layout/Footer";
 import { GridBackground } from "@/components/layout/GridBackground";
+import { ScrollProgress } from "@/components/layout/ScrollProgress";
 import { Toast } from "@/components/layout/Toast";
 import { Delight } from "@/components/delight/Delight";
 
-const spaceGrotesk = Space_Grotesk({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["500", "700"],
-  variable: "--font-space-grotesk",
+  axes: ["opsz"],
+  variable: "--font-bricolage",
   display: "swap",
 });
 
@@ -30,6 +32,12 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
+
+/** Dev-only font pairing switcher. The import is dead code in production builds. */
+const FontSwitcher =
+  process.env.NODE_ENV === "development"
+    ? dynamic(() => import("@/components/dev/FontSwitcher").then((m) => m.FontSwitcher))
+    : () => null;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -79,7 +87,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${bricolage.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
@@ -93,13 +101,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             Skip to content
           </a>
           <GridBackground />
+          <ScrollProgress />
           <Nav />
-          <main id="main" className="relative">
+          <main id="main" className="relative overflow-x-clip">
             {children}
           </main>
           <Footer />
           <Toast />
           <Delight />
+          <FontSwitcher />
         </UIProvider>
       </body>
     </html>

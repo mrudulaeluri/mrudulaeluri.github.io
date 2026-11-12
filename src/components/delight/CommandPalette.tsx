@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { lanes } from "@/data/lanes";
 import { site } from "@/data/site";
 import { visibleProjects } from "@/lib/projects";
+import { skillGroups } from "@/data/skills";
 import { useUI } from "@/components/providers/UIProvider";
 
 interface Action {
@@ -37,9 +38,9 @@ export function CommandPalette() {
   const actions = useMemo<Action[]>(() => {
     const sections: Action[] = [
       { id: "s-top", group: "Sections", label: "Top", run: () => goSection("main") },
-      { id: "s-lab", group: "Sections", label: "Project Lab", run: () => goSection("lab") },
-      { id: "s-building", group: "Sections", label: "Currently building", run: () => goSection("building") },
       { id: "s-exp", group: "Sections", label: "Experience", run: () => goSection("experience") },
+      { id: "s-skills", group: "Sections", label: "Skills", run: () => goSection("skills") },
+      { id: "s-projects", group: "Sections", label: "Projects", run: () => goSection("projects") },
       { id: "s-writing", group: "Sections", label: "Writing & Research", run: () => goSection("writing") },
       { id: "s-beyond", group: "Sections", label: "Beyond Code", run: () => goSection("beyond") },
       { id: "s-contact", group: "Sections", label: "Contact", run: () => goSection("contact") },
@@ -59,7 +60,8 @@ export function CommandPalette() {
           }
         },
       },
-      { id: "c-resume", group: "Commands", label: "Open resume", hint: "PDF", run: () => window.open(site.resume, "_blank", "noopener") },
+      { id: "c-resume-page", group: "Commands", label: "Resume page", hint: "/resume", run: () => router.push("/resume") },
+      { id: "c-resume", group: "Commands", label: "Download resume", hint: "PDF", run: () => window.open(site.resume, "_blank", "noopener") },
       { id: "c-theme", group: "Commands", label: "Toggle theme", hint: "Night Ops / Blueprint", run: () => ui.toggleTheme() },
       {
         id: "c-30",
@@ -81,7 +83,7 @@ export function CommandPalette() {
       lane: l.id,
       run: () => {
         if (pathname !== "/") {
-          router.push("/#lab");
+          router.push("/#projects");
           window.setTimeout(() => ui.focusLane(l.id), 350);
         } else {
           ui.focusLane(l.id);
@@ -96,7 +98,24 @@ export function CommandPalette() {
       lane: p.lanes[0],
       run: () => router.push(`/projects/${p.slug}`),
     }));
-    return [...sections, ...commands, ...laneActions, ...projectActions];
+    const skillActions: Action[] = skillGroups.flatMap((g) =>
+      g.skills.map((s) => ({
+        id: `k-${s.name}`,
+        group: "Skills",
+        label: s.name,
+        hint: g.title,
+        lane: g.lane,
+        run: () => {
+          if (pathname !== "/") {
+            router.push("/#projects");
+            window.setTimeout(() => ui.focusSkill(s.name), 350);
+          } else {
+            ui.focusSkill(s.name);
+          }
+        },
+      })),
+    );
+    return [...sections, ...commands, ...laneActions, ...projectActions, ...skillActions];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, ui.recruiterMode]);
 
@@ -167,7 +186,7 @@ export function CommandPalette() {
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to a section, project or lane. Or copy email, open resume, toggle theme."
+            placeholder="Jump to a section, project, lane or skill. Or copy email, open the resume, toggle theme."
             aria-label="Search commands"
             aria-activedescendant={filtered[active] ? `cmd-${filtered[active].id}` : undefined}
             aria-controls="cmd-list"

@@ -13,6 +13,7 @@ import {
 import { MotionConfig } from "framer-motion";
 import type { LaneId } from "@/data/lanes";
 import { applyTheme, readTheme, type Theme } from "@/lib/theme";
+import { withViewTransition } from "@/lib/viewTransition";
 
 export type LaneFilter = LaneId | "all";
 
@@ -30,8 +31,19 @@ interface UIState {
   setShortcutsOpen: (v: boolean) => void;
   lane: LaneFilter;
   setLane: (l: LaneFilter) => void;
-  /** Sets the Project Lab filter and scrolls to it. */
+  /** Sets the Project Lab lane filter and scrolls to it. */
   focusLane: (l: LaneFilter) => void;
+  /** Skill name currently filtering the Project Lab, if any. */
+  skillFilter: string | null;
+  setSkillFilter: (s: string | null) => void;
+  /** Sets the skill filter and scrolls to the Project Lab. */
+  focusSkill: (s: string) => void;
+  /** Skill being hovered or focused in the Skills section. */
+  skillHighlight: string | null;
+  setSkillHighlight: (s: string | null) => void;
+  /** Home page section currently in view. */
+  activeSection: string | null;
+  setActiveSection: (s: string | null) => void;
   toast: (message: string) => void;
   toastMessage: string | null;
   celebrate: () => void;
@@ -46,7 +58,10 @@ export function UIProvider({ children }: { children: ReactNode }) {
   const [recruiterMode, setRecruiterMode] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [lane, setLane] = useState<LaneFilter>("all");
+  const [lane, setLaneState] = useState<LaneFilter>("all");
+  const [skillFilter, setSkillFilterState] = useState<string | null>(null);
+  const [skillHighlight, setSkillHighlight] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [celebrateTick, setCelebrateTick] = useState(0);
   const toastTimer = useRef<number | null>(null);
@@ -71,12 +86,42 @@ export function UIProvider({ children }: { children: ReactNode }) {
     toastTimer.current = window.setTimeout(() => setToastMessage(null), 2400);
   }, []);
 
-  const focusLane = useCallback((l: LaneFilter) => {
-    setLane(l);
-    setRecruiterMode(false);
+  const scrollToProjects = () => {
     requestAnimationFrame(() => {
-      document.getElementById("lab")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("projects")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
+  };
+
+  const setLane = useCallback((l: LaneFilter) => {
+    withViewTransition(() => {
+      setLaneState(l);
+      setSkillFilterState(null);
+    });
+  }, []);
+
+  const setSkillFilter = useCallback((s: string | null) => {
+    withViewTransition(() => {
+      setSkillFilterState(s);
+      if (s) setLaneState("all");
+    });
+  }, []);
+
+  const focusLane = useCallback((l: LaneFilter) => {
+    withViewTransition(() => {
+      setLaneState(l);
+      setSkillFilterState(null);
+      setRecruiterMode(false);
+    });
+    scrollToProjects();
+  }, []);
+
+  const focusSkill = useCallback((s: string) => {
+    withViewTransition(() => {
+      setSkillFilterState(s);
+      setLaneState("all");
+      setRecruiterMode(false);
+    });
+    scrollToProjects();
   }, []);
 
   const celebrate = useCallback(() => setCelebrateTick((n) => n + 1), []);
@@ -96,6 +141,13 @@ export function UIProvider({ children }: { children: ReactNode }) {
       lane,
       setLane,
       focusLane,
+      skillFilter,
+      setSkillFilter,
+      focusSkill,
+      skillHighlight,
+      setSkillHighlight,
+      activeSection,
+      setActiveSection,
       toast,
       toastMessage,
       celebrate,
@@ -110,7 +162,13 @@ export function UIProvider({ children }: { children: ReactNode }) {
       paletteOpen,
       shortcutsOpen,
       lane,
+      setLane,
       focusLane,
+      skillFilter,
+      setSkillFilter,
+      focusSkill,
+      skillHighlight,
+      activeSection,
       toast,
       toastMessage,
       celebrate,
