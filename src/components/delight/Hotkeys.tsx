@@ -42,9 +42,10 @@ export function Hotkeys() {
         buffer.current = (buffer.current + e.key.toLowerCase()).slice(-4);
         if (buffer.current === "hire") {
           buffer.current = "";
-          ui.setRecruiterMode(false);
-          if (pathname !== "/") router.push("/#contact");
-          else document.getElementById("contact")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (pathname !== "/") {
+            ui.setRecruiterMode(false);
+            router.push("/#contact");
+          } else ui.goToSection("contact");
           window.setTimeout(() => ui.celebrate(), 350);
           return;
         }

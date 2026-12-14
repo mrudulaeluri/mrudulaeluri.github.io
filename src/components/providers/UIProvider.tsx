@@ -25,6 +25,13 @@ interface UIState {
   themeTick: number;
   recruiterMode: boolean;
   setRecruiterMode: (v: boolean) => void;
+  /**
+   * Scrolls the home page to a section. If the 30-second view is open, it closes
+   * first and the scroll happens once the sections are back on the page.
+   */
+  goToSection: (id: string) => void;
+  /** Returns, once, the section a scroll is waiting on after leaving the 30-second view. */
+  takePendingSection: () => string | null;
   paletteOpen: boolean;
   setPaletteOpen: (v: boolean) => void;
   shortcutsOpen: boolean;
@@ -41,9 +48,6 @@ interface UIState {
   /** Skill being hovered or focused in the Skills section. */
   skillHighlight: string | null;
   setSkillHighlight: (s: string | null) => void;
-  /** Home page section currently in view. */
-  activeSection: string | null;
-  setActiveSection: (s: string | null) => void;
   toast: (message: string) => void;
   toastMessage: string | null;
   celebrate: () => void;
@@ -51,6 +55,26 @@ interface UIState {
 }
 
 const UIContext = createContext<UIState | null>(null);
+
+/**
+ * Scrollspy state lives in its own context. It changes several times during one scroll,
+ * and only the nav and the progress bar care, so nothing else should re-render for it.
+ */
+interface SectionState {
+  /** Home page section currently in view. */
+  activeSection: string | null;
+  setActiveSection: (s: string | null) => void;
+  /**
+   * Marks a section active because a link was clicked, and holds it there while the page
+   * scrolls to it, so the nav highlight goes straight to the target instead of flickering
+   * through every section on the way.
+   */
+  holdSection: (id: string) => void;
+  /** The section being scrolled to, if any. Read and cleared by the scrollspy. */
+  spyLock: { current: { id: string; until: number } | null };
+}
+
+const SectionContext = createContext<SectionState | null>(null);
 
 export function UIProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("dark");
@@ -65,6 +89,36 @@ export function UIProvider({ children }: { children: ReactNode }) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [celebrateTick, setCelebrateTick] = useState(0);
   const toastTimer = useRef<number | null>(null);
+  const recruiterRef = useRef(false);
+  const pendingSection = useRef<string | null>(null);
+  recruiterRef.current = recruiterMode;
+
+  const spyLock = useRef<{ id: string; until: number } | null>(null);
+  const holdSection = useCallback((id: string) => {
+    spyLock.current = { id, until: performance.now() + 2500 };
+    setActiveSection(id);
+  }, []);
+  const sectionValue = useMemo<SectionState>(
+    () => ({ activeSection, setActiveSection, holdSection, spyLock }),
+    [activeSection, holdSection],
+  );
+
+  const goToSection = useCallback((id: string) => {
+    holdSection(id);
+    if (recruiterRef.current) {
+      // The sections are not on the page yet. HomeContent scrolls once they are.
+      pendingSection.current = id;
+      setRecruiterMode(false);
+      return;
+    }
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [holdSection]);
+
+  const takePendingSection = useCallback(() => {
+    const id = pendingSection.current;
+    pendingSection.current = null;
+    return id;
+  }, []);
 
   useEffect(() => {
     setThemeState(readTheme());
@@ -107,6 +161,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const focusLane = useCallback((l: LaneFilter) => {
+    if (recruiterRef.current) pendingSection.current = "projects";
     withViewTransition(() => {
       setLaneState(l);
       setSkillFilterState(null);
@@ -116,6 +171,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const focusSkill = useCallback((s: string) => {
+    if (recruiterRef.current) pendingSection.current = "projects";
     withViewTransition(() => {
       setSkillFilterState(s);
       setLaneState("all");
@@ -134,6 +190,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
       themeTick,
       recruiterMode,
       setRecruiterMode,
+      goToSection,
+      takePendingSection,
       paletteOpen,
       setPaletteOpen,
       shortcutsOpen,
@@ -146,8 +204,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
       focusSkill,
       skillHighlight,
       setSkillHighlight,
-      activeSection,
-      setActiveSection,
       toast,
       toastMessage,
       celebrate,
@@ -159,6 +215,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
       toggleTheme,
       themeTick,
       recruiterMode,
+      goToSection,
+      takePendingSection,
       paletteOpen,
       shortcutsOpen,
       lane,
@@ -168,7 +226,6 @@ export function UIProvider({ children }: { children: ReactNode }) {
       setSkillFilter,
       focusSkill,
       skillHighlight,
-      activeSection,
       toast,
       toastMessage,
       celebrate,
@@ -178,7 +235,9 @@ export function UIProvider({ children }: { children: ReactNode }) {
 
   return (
     <UIContext.Provider value={value}>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <SectionContext.Provider value={sectionValue}>
+        <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      </SectionContext.Provider>
     </UIContext.Provider>
   );
 }
@@ -186,5 +245,11 @@ export function UIProvider({ children }: { children: ReactNode }) {
 export function useUI(): UIState {
   const ctx = useContext(UIContext);
   if (!ctx) throw new Error("useUI must be used inside UIProvider");
+  return ctx;
+}
+
+export function useActiveSection(): SectionState {
+  const ctx = useContext(SectionContext);
+  if (!ctx) throw new Error("useActiveSection must be used inside UIProvider");
   return ctx;
 }

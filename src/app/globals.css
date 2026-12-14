@@ -981,6 +981,537 @@ kbd {
   }
 }
 
+/* ---------- Contact ----------
+   The closing section bookends the hero: the headline on the left, and on the right
+   the hero's app window again, holding the address, its actions, the channel rows
+   and a terminal line. Hard offset shadow in the section color. */
+.contact-headline {
+  font-family: var(--font-heading);
+  font-size: clamp(2.6rem, 5.4vw, 4.4rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  color: var(--fg-strong);
+  max-width: 11ch;
+}
+
+/* Marker behind the last word: the same wipe as the hero one-liner. */
+.contact-mark {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+}
+
+.contact-mark-band {
+  position: absolute;
+  inset: 56% -0.05em -0.04em;
+  z-index: -1;
+  background: color-mix(in oklab, var(--lane) 26%, transparent);
+  transform-origin: left center;
+}
+
+.contact-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--fg);
+  white-space: nowrap;
+  transition:
+    color 150ms var(--ease-out-quart),
+    background-color 150ms var(--ease-out-quart),
+    border-color 150ms var(--ease-out-quart),
+    box-shadow 150ms var(--ease-out-quart);
+}
+
+/* Same hover as the hero's location line: the text takes the section color, with a soft
+   wash, a tinted edge and a drop shadow in the same hue. Nothing moves. */
+.contact-status:hover {
+  color: var(--lane);
+  background: color-mix(in oklab, var(--lane) 14%, var(--bg-elev));
+  border-color: color-mix(in oklab, var(--lane) 45%, transparent);
+  box-shadow: 0 4px 14px -4px color-mix(in oklab, var(--lane) 45%, transparent);
+}
+
+@media (max-width: 40rem) {
+  .contact-status {
+    gap: 0.6rem;
+    padding: 0.65rem 0.9rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+  }
+}
+
+.contact-window {
+  --win-ink: #15213a;
+  --win-grid: rgba(30, 58, 138, 0.06);
+  --win-term: #15213a;
+  --win-term-fg: #eef2fb;
+  --win-term-muted: #a9b6cf;
+  --win-term-prompt: #4ade80;
+  --btn-shadow: #15213a;
+  container-type: inline-size;
+  position: relative;
+  margin: 0 10px 12px 0;
+  border: 1.5px solid var(--win-ink);
+  border-radius: 12px;
+  overflow: hidden;
+  /* The fill matches the terminal line so no light edge shows at the rounded bottom corners. */
+  background: var(--win-term);
+  box-shadow: 0 0 0 0 var(--lane);
+  transition: box-shadow 200ms var(--ease-out-quart) 300ms;
+}
+
+/* The shadow prints once the window has risen into place. */
+.contact-window[data-shown="true"] {
+  box-shadow: 10px 12px 0 0 var(--lane);
+}
+
+:root[data-theme="dark"] .contact-window {
+  --win-ink: rgba(148, 163, 184, 0.45);
+  --win-grid: rgba(34, 211, 238, 0.045);
+  --win-term: #050811;
+  --win-term-fg: #e6edf7;
+  --win-term-muted: #9aa9c0;
+  --btn-shadow: #03060d;
+}
+
+.contact-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  height: 2.6rem;
+  padding: 0 1rem;
+  border-bottom: 1.5px solid var(--win-ink);
+  background: var(--bg-elev);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.contact-window-body {
+  padding: 1.6rem 1.25rem 1.5rem;
+  background-color: var(--bg-elev);
+  background-image:
+    linear-gradient(var(--win-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--win-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+
+@media (min-width: 40rem) {
+  .contact-window-body {
+    padding: 1.9rem 1.75rem 1.6rem;
+  }
+}
+
+/* The address: one mailto link on one line, sized to the window, in one strong ink. */
+.contact-email {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 6px;
+  outline-offset: 6px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.3rem, 6.6cqi, 2.9rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--fg-strong);
+}
+
+.contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0 1.2rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    transform 150ms var(--ease-out-quart),
+    box-shadow 150ms var(--ease-out-quart),
+    background-color 150ms var(--ease-out-quart),
+    border-color 150ms var(--ease-out-quart),
+    color 150ms var(--ease-out-quart);
+}
+
+/* Copy is the primary action: accent fill with a hard shadow, like the nav. It lifts on
+   hover and sinks into its shadow on press. */
+.contact-btn-copy {
+  min-width: 10.5rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 4px 5px 0 0 var(--btn-shadow);
+}
+
+.contact-btn-copy:hover,
+.contact-btn-copy:focus-visible {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 6px 0 0 var(--btn-shadow);
+}
+
+.contact-btn-copy:active {
+  transform: translate(2px, 3px);
+  box-shadow: 2px 2px 0 0 var(--btn-shadow);
+}
+
+.contact-btn-copy[data-copied="true"] {
+  background: var(--lane);
+  color: var(--lane-ink);
+}
+
+.contact-btn-mail {
+  border: 1px solid var(--line-strong);
+  background: var(--bg-elev);
+  color: var(--fg);
+}
+
+.contact-btn-mail:hover,
+.contact-btn-mail:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 8%, var(--bg-elev));
+}
+
+/* Channel rows. On hover the row tints, a lane-colored inset border draws in, the glyph
+   fills, the name takes the lane color and the arrow nudges toward its destination. */
+.contact-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 3.5rem;
+  padding: 0.6rem 1.25rem;
+  border-top: 1px solid var(--line);
+  background: var(--bg-elev);
+  box-shadow: inset 0 0 0 0 var(--lane);
+  transition:
+    background-color 200ms var(--ease-out-quart),
+    box-shadow 200ms var(--ease-out-quart);
+}
+
+@media (min-width: 40rem) {
+  .contact-row {
+    padding: 0.6rem 1.75rem;
+  }
+}
+
+.contact-row:hover,
+.contact-row:focus-visible {
+  background: color-mix(in oklab, var(--lane) 8%, var(--bg-elev));
+  box-shadow: inset 0 0 0 1.5px var(--lane);
+}
+
+.contact-row:focus-visible {
+  outline-offset: -4px;
+  border-radius: 0;
+}
+
+.contact-row-title {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--fg);
+  transition: color 200ms var(--ease-out-quart);
+}
+
+.contact-glyph {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1.5px solid var(--lane);
+  border-radius: 8px;
+  color: var(--lane);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition:
+    background-color 200ms var(--ease-out-quart),
+    color 200ms var(--ease-out-quart);
+}
+
+.contact-arrow {
+  flex: none;
+  color: var(--fg);
+  transition:
+    transform 200ms var(--ease-out-quart),
+    color 200ms var(--ease-out-quart);
+}
+
+.contact-row:hover .contact-row-title,
+.contact-row:focus-visible .contact-row-title,
+.contact-row:hover .contact-arrow,
+.contact-row:focus-visible .contact-arrow {
+  color: var(--lane);
+}
+
+.contact-row:hover .contact-glyph,
+.contact-row:focus-visible .contact-glyph {
+  background: var(--lane);
+  color: var(--lane-ink);
+}
+
+.contact-row:hover .contact-arrow,
+.contact-row:focus-visible .contact-arrow {
+  transform: translate(2px, -2px);
+}
+
+.contact-row:hover .contact-arrow[data-dir="right"],
+.contact-row:focus-visible .contact-arrow[data-dir="right"] {
+  transform: translateX(2px);
+}
+
+/* Terminal line at the foot of the window: where she is, and the copy confirmation. */
+.contact-term {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  min-height: 3rem;
+  padding: 0.7rem 1.25rem;
+  border-top: 1.5px solid var(--win-ink);
+  background: var(--win-term);
+  color: var(--win-term-fg);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+@media (min-width: 40rem) {
+  .contact-term {
+    padding: 0.7rem 1.75rem;
+    font-size: 0.82rem;
+  }
+}
+
+.contact-term-prompt {
+  color: var(--win-term-prompt);
+}
+
+.contact-term-time {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--win-term-muted);
+}
+
+.contact-term-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  margin-left: 0.4rem;
+  vertical-align: text-bottom;
+  background: var(--win-term-fg);
+  animation: hero-cursor-blink 1.1s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-btn-copy:hover,
+  .contact-btn-copy:focus-visible,
+  .contact-btn-copy:active,
+  .contact-row:hover .contact-arrow,
+  .contact-row:focus-visible .contact-arrow {
+    transform: none;
+  }
+  .contact-term-cursor {
+    animation: none;
+  }
+}
+
+/* ---------- Beyond the Code ----------
+   Six matching cards with the site's hard offset shadow in the section color: a filled
+   orange dot, the title, and the role or result in orange under it. Linked cards lift
+   up-left on hover; a card without a link has no arrow and never reacts. */
+.beyond-grid {
+  display: grid;
+  gap: 1.1rem 1.15rem;
+}
+
+@media (min-width: 40rem) {
+  .beyond-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .beyond-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.beyond-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  align-content: start;
+  column-gap: 0.7rem;
+  height: 100%;
+  padding: 1.15rem 1.3rem 1.2rem;
+  border: 1.5px solid var(--fg);
+  border-radius: var(--radius-card);
+  background: var(--bg-elev);
+  box-shadow: 5px 6px 0 0 var(--lane);
+  transition:
+    transform 200ms var(--ease-out-quart),
+    box-shadow 200ms var(--ease-out-quart);
+}
+
+@media (min-width: 40rem) {
+  .beyond-card {
+    padding: 1.25rem 1.4rem 1.35rem;
+  }
+}
+
+:root[data-theme="dark"] .beyond-card {
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.beyond-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--lane);
+}
+
+.beyond-title {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--fg-strong);
+}
+
+.beyond-detail {
+  grid-column: 2;
+  margin-top: 0.55rem;
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--lane);
+}
+
+.beyond-arrow {
+  align-self: start;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  transition:
+    transform 200ms var(--ease-out-quart),
+    color 200ms var(--ease-out-quart);
+}
+
+a.beyond-card:hover,
+a.beyond-card:focus-visible {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 8px 0 0 var(--lane);
+}
+
+:root[data-theme="dark"] a.beyond-card:hover,
+:root[data-theme="dark"] a.beyond-card:focus-visible {
+  box-shadow:
+    7px 8px 0 0 var(--lane),
+    0 0 26px -4px color-mix(in oklab, var(--lane) 50%, transparent);
+}
+
+a.beyond-card:focus-visible {
+  border-radius: var(--radius-card);
+}
+
+a.beyond-card:hover .beyond-arrow,
+a.beyond-card:focus-visible .beyond-arrow {
+  color: var(--lane);
+  transform: translate(2px, -2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.beyond-card:hover,
+  a.beyond-card:focus-visible,
+  a.beyond-card:hover .beyond-arrow,
+  a.beyond-card:focus-visible .beyond-arrow {
+    transform: none;
+  }
+}
+
+/* Where a section lands when the nav scrolls to it: the title sits about 130px from the
+   top of the screen, just clear of the floating nav, whatever the section's own padding.
+   (html has 88px of scroll padding; these offsets are relative to that.) */
+[data-section] {
+  scroll-margin-top: -1.5rem;
+}
+
+@media (min-width: 40rem) {
+  [data-section] {
+    scroll-margin-top: -3.5rem;
+  }
+}
+
+#beyond,
+#contact {
+  scroll-margin-top: 0;
+}
+
+/* Section titles: one size and one weight everywhere, a step lighter than the display
+   headlines so the content under them leads. */
+.section-title {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+/* Beyond the Code and Contact sit tight: less air above the title and below the content.
+   Contact also runs straight into the footer on the home page, with no spacer band and
+   one dividing line (the footer's top border). */
+#beyond > div,
+#contact > div {
+  padding-top: 2.5rem;
+  padding-bottom: 3rem;
+}
+
+#beyond header,
+#contact header {
+  margin-bottom: 2rem;
+}
+
+#contact {
+  border-bottom: 0;
+}
+
+main:has(#contact) + footer {
+  margin-top: 0;
+}
+
+/* ---------- Footer quote ----------
+   The closing line, centered in the display face, quotation marks in the accent. */
+.footer-quote {
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--fg-strong);
+  text-wrap: balance;
+}
+
+.footer-quote-mark {
+  color: var(--accent);
+}
+
+.footer-quote-author {
+  font-size: 0.82rem;
+}
+
 .sr-only-focusable:not(:focus):not(:focus-within) {
   position: absolute;
   width: 1px;

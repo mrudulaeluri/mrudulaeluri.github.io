@@ -56,7 +56,16 @@ function measure(entry: Entry) {
  * on the host, one animation frame at a time, color changes only.
  * Off for coarse pointers and under reduced motion.
  */
-export function CursorField({ children, className }: { children: ReactNode; className?: string }) {
+export function CursorField({
+  children,
+  className,
+  as: Tag = "section",
+}: {
+  children: ReactNode;
+  className?: string;
+  /** Host element. Use "div" when the field sits inside an existing section. */
+  as?: "section" | "div";
+}) {
   const ref = useRef<HTMLElement>(null);
   const entries = useRef(new Set<Entry>());
   const pointer = useRef({ x: 0, y: 0, inside: false });
@@ -187,9 +196,9 @@ export function CursorField({ children, className }: { children: ReactNode; clas
 
   return (
     <FieldContext.Provider value={field}>
-      <section ref={ref} className={className}>
+      <Tag ref={ref as React.RefObject<HTMLDivElement>} className={className}>
         {children}
-      </section>
+      </Tag>
     </FieldContext.Provider>
   );
 }
@@ -212,6 +221,8 @@ export function CursorText({
   stackWords = false,
   spotlight = false,
   autoplay = false,
+  joinWords = false,
+  label,
 }: {
   as?: "h1" | "p";
   text: string;
@@ -223,6 +234,10 @@ export function CursorText({
   spotlight?: boolean;
   /** Walk the word highlight across the text on its own, one word at a time, until the cursor takes over. */
   autoplay?: boolean;
+  /** Render the words with no space between them, so parts of one string can be styled apart (the contact address). */
+  joinWords?: boolean;
+  /** Plain string for screen readers when it differs from `text`. */
+  label?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
   const spotRef = useRef<HTMLSpanElement>(null);
@@ -432,7 +447,7 @@ export function CursorText({
     let index = 0;
     return words.map((word, wi) => (
       <Fragment key={wi}>
-        {wi > 0 && " "}
+        {wi > 0 && !joinWords && " "}
         {wi > 0 && stackWords && <br className="hidden lg:block" aria-hidden="true" />}
         <span
           className="cword"
@@ -469,7 +484,7 @@ export function CursorText({
   }
   return (
     <p ref={ref as React.RefObject<HTMLParagraphElement>} className={className}>
-      <span className="sr-only select-none">{text}</span>
+      <span className="sr-only select-none">{label ?? text}</span>
       <span aria-hidden="true">{renderBody(true)}</span>
     </p>
   );

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { useUI } from "@/components/providers/UIProvider";
+import { useActiveSection, useUI } from "@/components/providers/UIProvider";
 import { site } from "@/data/site";
 import { usePrefersReducedMotion } from "@/lib/hooks";
 
@@ -12,7 +12,8 @@ import { usePrefersReducedMotion } from "@/lib/hooks";
  * offset shadow, the active section filled in ink, and round utility buttons.
  */
 export function Nav() {
-  const { theme, toggleTheme, recruiterMode, setRecruiterMode, setPaletteOpen, activeSection, setActiveSection } = useUI();
+  const { theme, toggleTheme, recruiterMode, setRecruiterMode, goToSection, setPaletteOpen } = useUI();
+  const { activeSection, holdSection } = useActiveSection();
   const pathname = usePathname();
   const reduced = usePrefersReducedMotion();
   const onHome = pathname === "/";
@@ -44,8 +45,21 @@ export function Nav() {
                 <Link
                   href={item.href}
                   aria-current={isActive ? "location" : undefined}
-                  onClick={() => {
-                    if (item.href.startsWith("/#")) setActiveSection(item.id);
+                  onClick={(e) => {
+                    if (!item.href.startsWith("/#")) return;
+                    if (!onHome) {
+                      holdSection(item.id);
+                      // Coming from another page: let the link navigate, and make sure the
+                      // full site (not the 30-second view) is what it lands on.
+                      setRecruiterMode(false);
+                      return;
+                    }
+                    // Already on the home page: scroll ourselves. A plain link does nothing
+                    // when its hash is already in the address bar, or while the 30-second
+                    // view has the sections unmounted.
+                    e.preventDefault();
+                    goToSection(item.id);
+                    if (window.location.hash !== `#${item.id}`) window.history.pushState(null, "", `#${item.id}`);
                   }}
                   className={`nav-link relative z-10 block rounded-full px-3.5 py-2.5 text-sm lg:px-4 ${isActive ? "is-active" : ""}`}
                 >

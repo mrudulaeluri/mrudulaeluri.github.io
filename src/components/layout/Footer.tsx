@@ -1,27 +1,32 @@
 import { site } from "@/data/site";
 
+/**
+ * The page signs off with one line that sums up how the work is built, rather than
+ * repeating the contact links that sit directly above it. A compact centered stack:
+ * the quote, its author, then the copyright. Styling lives in globals.css (.footer-quote).
+ */
 export function Footer() {
+  const { quote } = site;
   return (
     <footer className="print-hidden relative mt-24 border-t border-line">
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 font-mono text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>SHEET 1 OF 1</span>
-          <span aria-hidden="true">·</span>
-          <span>REV 2026.11</span>
-          <span aria-hidden="true">·</span>
-          <span>SCALE 1:1</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <a href={site.github} className="hover:text-fg" target="_blank" rel="noreferrer">
-            GitHub
-          </a>
-          <a href={site.linkedin} className="hover:text-fg" target="_blank" rel="noreferrer">
-            LinkedIn
-          </a>
-          <a href={`mailto:${site.email}`} className="hover:text-fg">
-            {site.email}
-          </a>
-        </div>
+      <div className="mx-auto flex max-w-7xl flex-col items-center px-4 py-6 text-center sm:px-6">
+        <figure>
+          <blockquote className="footer-quote">
+            <p>
+              <span className="footer-quote-mark" aria-hidden="true">
+                “
+              </span>
+              {quote.text}
+              <span className="footer-quote-mark" aria-hidden="true">
+                ”
+              </span>
+            </p>
+          </blockquote>
+          <figcaption className="section-label footer-quote-author mt-2">{quote.author}</figcaption>
+        </figure>
+        <p className="mt-3 font-mono text-[0.82rem] text-muted">
+          © {new Date().getFullYear()} {site.name}
+        </p>
       </div>
     </footer>
   );

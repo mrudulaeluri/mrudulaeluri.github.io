@@ -11,4 +11,5 @@ export const unconfirmed: Record<string, string> = {
   "autodiff-engine": "Marked completed with 20/20 autograder tests on your instruction; the project bank said 10.",
   "pairs-trading-research": "Bullet 2 and the Sharpe metric have [X] placeholders.",
   "clinical-rag-planner": "Numbers are targets until the course project finishes.",
+  "rag-systems-survey": "Moved here from the old Writing section. The case study was written from the one-line summary only: confirm the hook, bullets, diagram and decisions match the actual survey, and add real findings when it is done.",
 };

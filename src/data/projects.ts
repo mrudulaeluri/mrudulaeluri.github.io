@@ -165,6 +165,58 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: "rag-systems-survey",
+    name: "RAG Systems Survey",
+    title: "Systems for Retrieval-Augmented Generation: A Survey",
+    hook: "A RAG demo takes an afternoon. What decides whether it is fast, cheap and right in production?",
+    lanes: ["ai", "ml"],
+    status: "in-progress",
+    year: "2026",
+    period: "CSE 598, Arizona State University",
+    noPublicCode: true,
+    stack: ["RAG", "Vector search", "Indexing", "Caching", "LLM serving"],
+    bullets: [
+      "Surveying the systems side of **retrieval-augmented generation** for CSE 598 at ASU: how **retrieval**, **indexing**, **caching** and **serving** decisions shape a production pipeline",
+      "Comparing the design choices at each stage on three axes together, **latency**, **cost** and **answer quality**, instead of on answer quality alone",
+      "Organizing the literature by pipeline stage, so the tradeoffs for one part of the system can be read without the rest",
+    ],
+    challenge:
+      "Most writing on RAG is about models and prompts. In a production pipeline, latency, cost and answer quality are set just as much by systems decisions: how documents are indexed, how retrieval runs, what gets cached and how the model is served. This survey maps those decisions and what each one costs.",
+    architecture: {
+      nodes: [
+        { id: "docs", label: "Document corpus", why: "Everything downstream is limited by how the source documents are chunked and stored." },
+        { id: "index", label: "Indexing", why: "Index structure trades build time and memory against how fast and how accurately retrieval can run." },
+        { id: "retrieve", label: "Retrieval", why: "How many candidates are fetched, and how they are ranked, sets both answer quality and the tokens paid for." },
+        { id: "cache", label: "Caching", why: "Repeated questions and repeated context are the cheapest latency and cost savings a pipeline has." },
+        { id: "serve", label: "LLM serving", why: "The model is usually the slowest and most expensive stage, so how it is served dominates the latency budget." },
+        { id: "answer", label: "Answer", why: "Quality is judged at the end, but it is decided by every stage before it." },
+      ],
+      edges: [
+        ["docs", "index"],
+        ["index", "retrieve"],
+        ["retrieve", "cache"],
+        ["cache", "serve"],
+        ["serve", "answer"],
+      ],
+    },
+    decisions: [
+      {
+        title: "Systems, not models",
+        detail:
+          "The survey leaves model architecture and prompting to other work and stays on the infrastructure around the model, which is where production pipelines spend most of their engineering time.",
+      },
+      {
+        title: "Three axes at once",
+        detail:
+          "A change that improves answer quality often costs latency or money. Each design choice is read against all three, so the tradeoff is visible instead of hidden.",
+      },
+    ],
+    metrics: [
+      { value: "4", label: "pipeline stages covered: retrieval, indexing, caching, serving" },
+      { value: "3", label: "axes compared: latency, cost, answer quality" },
+    ],
+  },
+  {
     slug: "patientconnect360",
     name: "PatientConnect360",
     title: "PatientConnect360: Role-Based Healthcare Platform",

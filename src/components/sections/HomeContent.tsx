@@ -5,14 +5,28 @@ import { Hero } from "@/components/hero/Hero";
 import { BootSequence } from "@/components/hero/BootSequence";
 import { Experience } from "./Experience";
 import { ProjectLab } from "@/components/projects/ProjectLab";
-import { Writing } from "./Writing";
 import { BeyondCode } from "./BeyondCode";
 import { Contact } from "./Contact";
 import { RecruiterView } from "./RecruiterView";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useLayoutEffect, useRef, type ReactNode } from "react";
 
-export function HomeContent({ heatmap, skills }: { heatmap?: ReactNode; skills?: ReactNode }) {
-  const { recruiterMode } = useUI();
+export function HomeContent({ skills }: { skills?: ReactNode }) {
+  const { recruiterMode, takePendingSection } = useUI();
+  const lastMode = useRef(recruiterMode);
+
+  // Switching between the full site and the 30-second view swaps the whole page, so the old
+  // scroll position means nothing. Start the new view at the top, unless a section link
+  // asked for somewhere specific on the way back to the full site.
+  useLayoutEffect(() => {
+    // Only on an actual switch, never on mount (where the router may be scrolling to a hash).
+    if (lastMode.current === recruiterMode) return;
+    lastMode.current = recruiterMode;
+    const target = recruiterMode ? null : takePendingSection();
+    const el = target ? document.getElementById(target) : null;
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
+  }, [recruiterMode, takePendingSection]);
+
   if (recruiterMode) return <RecruiterView />;
   return (
     <>
@@ -27,8 +41,7 @@ export function HomeContent({ heatmap, skills }: { heatmap?: ReactNode; skills?:
         <ProjectLab />
       </Suspense>
       <Suspense>
-        <Writing />
-        <BeyondCode heatmap={heatmap} />
+        <BeyondCode />
         <Contact />
       </Suspense>
     </>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { useUI } from "@/components/providers/UIProvider";
+import { useActiveSection, useUI } from "@/components/providers/UIProvider";
 import { sectionById } from "@/data/sections";
 
 /**
@@ -10,7 +10,8 @@ import { sectionById } from "@/data/sections";
  * Also owns the scrollspy observer so the nav and the bar agree.
  */
 export function ScrollProgress() {
-  const { activeSection, setActiveSection, recruiterMode } = useUI();
+  const { recruiterMode } = useUI();
+  const { activeSection, setActiveSection, spyLock } = useActiveSection();
   const barRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
@@ -36,37 +37,62 @@ export function ScrollProgress() {
     };
   }, [pathname]);
 
-  // Scrollspy: the section whose top band crosses the upper-middle of the viewport wins.
+  // Scrollspy: the active section is the last one whose top has passed a line 40% down the
+  // viewport. Read on scroll rather than from an IntersectionObserver, so a short section
+  // (or one that mounts late) is never skipped. At the very bottom the last section wins.
   useEffect(() => {
     if (pathname !== "/" || recruiterMode) {
       setActiveSection(null);
       return;
     }
-    const els = Array.from(document.querySelectorAll<HTMLElement>("[data-section]"));
-    if (els.length === 0) return;
-    const visible = new Map<string, number>();
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          const id = e.target.getAttribute("data-section")!;
-          if (e.isIntersecting) visible.set(id, e.boundingClientRect.top);
-          else visible.delete(id);
-        }
-        if (visible.size === 0) {
-          // Above the first section (back in the hero), nothing is active. In a gap between
-          // two sections, keep the last one lit.
-          if (els[0].getBoundingClientRect().top > window.innerHeight * 0.35) setActiveSection(null);
-          return;
-        }
-        // Prefer the section closest to the top of the viewport band.
-        const [best] = [...visible.entries()].sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
-        setActiveSection(best[0]);
-      },
-      { rootMargin: "-35% 0px -55% 0px", threshold: [0, 0.1, 0.5, 1] },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [pathname, recruiterMode, setActiveSection]);
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const els = document.querySelectorAll<HTMLElement>("[data-section]");
+      if (els.length === 0) return;
+      const line = window.innerHeight * 0.4;
+      let current: string | null = null;
+      for (const el of els) {
+        if (el.getBoundingClientRect().top <= line) current = el.getAttribute("data-section");
+      }
+      const doc = document.documentElement;
+      if (current && window.scrollY + window.innerHeight >= doc.scrollHeight - 2) {
+        current = els[els.length - 1].getAttribute("data-section");
+      }
+      // A clicked link holds its section active until the scroll arrives there (or times out),
+      // so the highlight does not run through every section in between.
+      const lock = spyLock.current;
+      if (lock) {
+        if (current !== lock.id && performance.now() < lock.until) return;
+        spyLock.current = null;
+      }
+      setActiveSection(current);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    // The moment the visitor scrolls by hand, the hold is off and the spy follows them.
+    const release = () => {
+      spyLock.current = null;
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    window.addEventListener("wheel", release, { passive: true });
+    window.addEventListener("touchmove", release, { passive: true });
+    window.addEventListener("keydown", release);
+    // Sections hydrate in slices, so look again once the rest of the page has settled.
+    const late = window.setTimeout(update, 600);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("wheel", release);
+      window.removeEventListener("touchmove", release);
+      window.removeEventListener("keydown", release);
+      window.clearTimeout(late);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [pathname, recruiterMode, setActiveSection, spyLock]);
 
   const lane = activeSection ? sectionById[activeSection]?.lane : undefined;
 

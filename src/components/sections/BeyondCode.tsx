@@ -1,28 +1,57 @@
-import type { ReactNode } from "react";
 import { site } from "@/data/site";
 import { Section } from "@/components/ui/Section";
 
-export function BeyondCode({ heatmap }: { heatmap?: ReactNode }) {
+type Item = (typeof site.beyondCode)[number];
+
+function Card({ item }: { item: Item }) {
+  const body = (
+    <>
+      <span className="beyond-dot" aria-hidden="true" />
+      <h3 className="beyond-title">{item.title}</h3>
+      {item.link ? (
+        <svg
+          viewBox="0 0 16 16"
+          width="15"
+          height="15"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="beyond-arrow"
+        >
+          <path d="M4.5 11.5l7-7M5.5 4.5h6v6" />
+        </svg>
+      ) : (
+        <span aria-hidden="true" />
+      )}
+      <p className="beyond-detail">{item.detail}</p>
+      {item.link && <span className="sr-only"> (opens in new tab)</span>}
+    </>
+  );
+  // A card with a link is the link; one without is plain content, out of the tab order.
+  return item.link ? (
+    <a href={item.link} target="_blank" rel="noopener noreferrer" className="beyond-card">
+      {body}
+    </a>
+  ) : (
+    <div className="beyond-card">
+      {body}
+    </div>
+  );
+}
+
+export function BeyondCode() {
   return (
     <Section id="beyond">
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="beyond-grid">
         {site.beyondCode.map((b) => (
-          <li key={b.title} className="card flex items-start gap-3 px-4 py-4">
-            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: "var(--lane)" }} aria-hidden="true" />
-            <div>
-              <h3 className="font-heading text-base font-semibold">{b.title}</h3>
-              <p className="font-mono text-xs text-muted">{b.detail}</p>
-            </div>
+          <li key={b.title}>
+            <Card item={b} />
           </li>
         ))}
       </ul>
-      {heatmap}
-      <p className="mt-6 font-mono text-xs text-muted">
-        <span className="text-fg">Earlier work:</span> {site.earlierWork.title}. {site.earlierWork.detail}{" "}
-        <a href={site.earlierWork.link} className="link" target="_blank" rel="noreferrer">
-          Repo
-        </a>
-      </p>
     </Section>
   );
 }

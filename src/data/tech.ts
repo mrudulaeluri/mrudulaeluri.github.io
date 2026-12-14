@@ -37,6 +37,12 @@ export const tech: Tech[] = [
   { name: "FAISS", category: "Data", icon: "siMeta" },
   { name: "pgvector", category: "Data" },
   { name: "Llama 3.1", category: "Frameworks", icon: "siMeta", aliases: ["Llama-3.1-8B-Instruct"] },
+  // Topics covered by the RAG systems survey
+  { name: "RAG", category: "Frameworks" },
+  { name: "LLM serving", category: "Frameworks" },
+  { name: "Vector search", category: "Data" },
+  { name: "Indexing", category: "Data" },
+  { name: "Caching", category: "Infrastructure" },
   { name: "Cubbie Skills", category: "Frameworks", aliases: ["Cubbie Skill platform"] },
   { name: "iMessage", category: "Frameworks", icon: "siImessage" },
 

@@ -28,60 +28,32 @@ export const site = {
     { id: "experience", label: "Experience", href: "/#experience" },
     { id: "skills", label: "Skills", href: "/#skills" },
     { id: "projects", label: "Projects", href: "/#projects" },
-    { id: "writing", label: "Writing", href: "/#writing" },
+    { id: "beyond", label: "Beyond", href: "/#beyond" },
     { id: "contact", label: "Contact", href: "/#contact" },
   ],
-  /** Stats for the 30-second view, in order. */
-  signals: [
-    { value: "4.0", label: "GPA" },
-    { value: "2nd Place", label: "DevHacks 2026" },
-    { value: "Selected team", label: "North American AI Challenge 2026" },
-    { value: "Outstanding Online Course Assistance Award", label: "Dec 2025" },
-    { value: "AI Engineer Intern", label: "Mach-AI" },
-  ],
-  /** Slugs shown in the 30-second recruiter view. */
-  recruiterTopProjects: ["seatsafe", "scalable-commerce-engine", "patientconnect360"],
-  recruiterStack: [
-    "Python",
-    "TypeScript",
-    "Go",
-    "Java",
-    "C++",
-    "PyTorch",
-    "LangGraph",
-    "FastAPI",
-    "Node.js",
-    "React",
-    "PostgreSQL",
-    "Redis",
-    "Kafka",
-    "Docker",
-    "AWS",
-    "GitHub Actions",
-  ],
-  writing: [
-    {
-      title: "Systems for Retrieval-Augmented Generation: A Survey",
-      venue: "CSE 598, Arizona State University",
-      status: "In progress",
-      summary:
-        "A survey of the systems side of RAG: how retrieval, indexing, caching and serving decisions shape latency, cost and answer quality in production pipelines.",
-    },
-  ],
+  /** Cards in Beyond the Code, shown in this order. A card with a link opens it in a new tab. */
   beyondCode: [
-    { title: "DevHacks 2026", detail: "2nd place" },
-    { title: "HackPrinceton Fall 2026", detail: "Hacker" },
-    { title: "WICS hackathon", detail: "Hacker" },
-    { title: "ASU AI Society", detail: "Academic Team officer" },
-    { title: "AI Engineer World's Fair 2026", detail: "Volunteer" },
-  ],
-  earlierWork: {
-    title: "Autonomous LEGO EV3 robot",
-    detail: "A MATLAB control system for a LEGO EV3 car with autonomous and manual modes.",
-    link: "https://github.com/mrudulaeluri29/Autonomous-Lego-Car-Project",
+    { title: "DevHacks 2026", detail: "2nd place", link: "https://lnkd.in/p/g8bE8ivb" },
+    { title: "North American AI Challenge 2026", detail: "Selected team", link: "https://lnkd.in/p/g6Pz68ub" },
+    { title: "HackPrinceton Fall 2026", detail: "Hacker", link: "https://lnkd.in/p/g9MPC9Ks" },
+    { title: "ASU AI Society", detail: "Academic Team officer", link: "https://www.ais-asu.com/" },
+    { title: "AI Engineer World's Fair 2026", detail: "Volunteer", link: "https://lnkd.in/p/g8bE8ivb" },
+    { title: "Dean's List", detail: "Every semester" },
+  ] as { title: string; detail: string; link?: string }[],
+  /** Closing line in the footer. */
+  quote: {
+    text: "Make it work, make it right, make it fast.",
+    author: "Kent Beck",
   },
   contact: {
-    line: "If you are building something that has to keep working at 2 a.m., I would love to hear about it.",
+    line: "Let's build something worth shipping.",
+    sub: "I'm looking for full-time and internship roles in AI and backend engineering. If you have one, or a problem you think I'd enjoy, write to me.",
+    status: "open to full-time and internship roles",
+    /** Terminal line at the foot of the contact window. */
+    locate: "Tempe, AZ · open to relocate",
+    /** Arizona does not observe daylight saving, so this offset holds all year. */
+    timeZone: "America/Phoenix",
+    timeZoneLabel: "MST",
   },
 };
 

@@ -6,7 +6,7 @@ import { sectionById, sections } from "@/data/sections";
 import { usePrefersReducedMotion } from "@/lib/hooks";
 
 /**
- * A numbered home-page section. Tone alternates automatically by position so
+ * A home-page section. Tone alternates automatically by position so
  * each new section reads as a new sheet, and the lane-colored rule draws in on scroll.
  */
 export function Section({
@@ -32,18 +32,12 @@ export function Section({
       id={id}
       data-section={id}
       data-lane={def?.lane ?? "accent"}
-      className={`scroll-mt-20 ${raised ? "tone-raised" : "tone-base"} ${className}`}
+      className={`${raised ? "tone-raised" : "tone-base"} ${className}`}
     >
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
         <header className="mb-10 sm:mb-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="display text-4xl sm:text-5xl lg:text-6xl">
-              <span className="font-mono text-base font-medium tracking-[0.08em] sm:text-lg" style={{ color: "var(--lane)" }}>
-                {def?.num}
-              </span>
-              <span className="mx-3 text-muted/60 sm:mx-4" aria-hidden="true">
-                /
-              </span>
+            <h2 className="section-title text-4xl sm:text-5xl lg:text-6xl">
               {def?.title}
             </h2>
             {headerExtra}

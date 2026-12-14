@@ -27,12 +27,12 @@ export function CommandPalette() {
   const listRef = useRef<HTMLUListElement>(null);
 
   const goSection = (id: string) => {
-    ui.setRecruiterMode(false);
     if (pathname !== "/") {
+      ui.setRecruiterMode(false);
       router.push(`/#${id}`);
       return;
     }
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    ui.goToSection(id);
   };
 
   const actions = useMemo<Action[]>(() => {
@@ -41,8 +41,7 @@ export function CommandPalette() {
       { id: "s-exp", group: "Sections", label: "Experience", run: () => goSection("experience") },
       { id: "s-skills", group: "Sections", label: "Skills", run: () => goSection("skills") },
       { id: "s-projects", group: "Sections", label: "Projects", run: () => goSection("projects") },
-      { id: "s-writing", group: "Sections", label: "Writing & Research", run: () => goSection("writing") },
-      { id: "s-beyond", group: "Sections", label: "Beyond Code", run: () => goSection("beyond") },
+      { id: "s-beyond", group: "Sections", label: "Beyond the Code", run: () => goSection("beyond") },
       { id: "s-contact", group: "Sections", label: "Contact", run: () => goSection("contact") },
     ];
     const commands: Action[] = [
