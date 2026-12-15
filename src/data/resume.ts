@@ -9,7 +9,7 @@ export const resume = {
     location: "Tempe, AZ (Open to relocate)",
   },
   education: [
-    { school: "Arizona State University", degree: "M.S. Computer Science", location: "Tempe, AZ", gpa: "4.0", dates: "Aug 2026 - May 2027" },
+    { school: "Arizona State University", degree: "M.S. Computer Science", location: "Tempe, AZ", gpa: "4.0", dates: "Aug 2026 - Dec 2027" },
     { school: "Arizona State University", degree: "B.S. Computer Science", location: "Tempe, AZ", gpa: "4.0", dates: "Jan 2023 - May 2026" },
   ],
   coursework: "DSA, Artificial Intelligence, Distributed Software Development, Database Management, Data Intensive Systems ML",

@@ -6,8 +6,11 @@ import { sectionById, sections } from "@/data/sections";
 import { usePrefersReducedMotion } from "@/lib/hooks";
 
 /**
- * A home-page section. Tone alternates automatically by position so
- * each new section reads as a new sheet, and the lane-colored rule draws in on scroll.
+ * A home-page section. Tone alternates automatically by position so each new section reads
+ * as a new sheet. The hero above counts as the first sheet on the page background, so the
+ * first section here takes the alternate shade. The lane-colored rule draws in on scroll.
+ * Every section also carries the wash that SectionFade uses to let it recede while another
+ * section is the one in focus.
  */
 export function Section({
   id,
@@ -24,7 +27,7 @@ export function Section({
 }) {
   const def = sectionById[id];
   const index = sections.findIndex((s) => s.id === id);
-  const raised = index % 2 === 1;
+  const raised = index % 2 === 0;
   const reduced = usePrefersReducedMotion();
 
   return (
@@ -32,7 +35,7 @@ export function Section({
       id={id}
       data-section={id}
       data-lane={def?.lane ?? "accent"}
-      className={`${raised ? "tone-raised" : "tone-base"} ${className}`}
+      className={`relative ${raised ? "tone-raised" : "tone-base"} ${className}`}
     >
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
         <header className="mb-10 sm:mb-12">
@@ -54,6 +57,9 @@ export function Section({
           {intro && <div className="mt-5 max-w-2xl text-base leading-relaxed text-muted">{intro}</div>}
         </header>
         {children}
+      </div>
+      <div className="section-leave" aria-hidden="true">
+        <div suppressHydrationWarning />
       </div>
     </section>
   );

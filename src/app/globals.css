@@ -47,6 +47,7 @@
 :root[data-theme="dark"] {
   --bg: #070b16;
   --bg-elev: #0c1322;
+  --bg-alt: #121c33;
   --surface: rgba(255, 255, 255, 0.035);
   --surface-hover: rgba(255, 255, 255, 0.07);
   --line: rgba(148, 163, 184, 0.16);
@@ -81,6 +82,7 @@
 :root[data-theme="light"] {
   --bg: #f5f2ea;
   --bg-elev: #fbf9f4;
+  --bg-alt: #e9e3d3;
   --surface: rgba(30, 58, 138, 0.035);
   --surface-hover: rgba(30, 58, 138, 0.08);
   --line: rgba(30, 58, 138, 0.2);
@@ -348,9 +350,13 @@ kbd {
   color: color-mix(in oklab, var(--lane-ink) 78%, transparent);
 }
 
-/* Section tones. */
+/* Section tones. Sections alternate between the page background and --bg-alt, a second
+   shade of the same paper (deeper in Blueprint, lighter in Night Ops), so each one reads
+   as its own sheet. --tone is the solid color a section ends up with; the leaving wash
+   below is made of it. */
 .tone-raised {
-  background: color-mix(in oklab, var(--bg-elev) 82%, transparent);
+  --tone: color-mix(in oklab, var(--bg-alt) 88%, var(--bg));
+  background: color-mix(in oklab, var(--bg-alt) 88%, transparent);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(10px);
@@ -358,9 +364,40 @@ kbd {
 }
 
 .tone-base {
+  --tone: var(--bg);
   background: color-mix(in oklab, var(--bg) 62%, transparent);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
+}
+
+/* One section in focus at a time. Every section, and the hero, carries a wash of its own
+   background color laid over its content. SectionFade.tsx sets how strong each wash is from
+   the scroll position: none on the section being read, a little on the ones above and
+   below it. Opacity only. Off by default, never shown with reduced motion, and dropped
+   while a keyboard user has focus inside the section. */
+.section-leave {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.section-leave > div {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  background: var(--tone, var(--bg));
+}
+
+:has(> .section-leave):has(:focus-visible) > .section-leave {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-leave {
+    display: none;
+  }
 }
 
 .section-label {
@@ -746,27 +783,33 @@ kbd {
   background: color-mix(in oklab, var(--accent) 14%, transparent);
 }
 
+/* The 30s view button rests as a light tint of the accent and takes the full accent
+   color while hovered, pressed, focused from the keyboard, or switched on. */
 .nav-cta {
   flex: none;
   height: 2.75rem;
   padding: 0 1.15rem;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: color-mix(in oklab, var(--accent) 20%, var(--bg-elev));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+  color: var(--fg-strong);
   font-family: var(--font-mono);
   font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
-  transition: background-color 150ms var(--ease-out-quart);
+  transition:
+    background-color 180ms var(--ease-out-quart),
+    color 180ms var(--ease-out-quart),
+    box-shadow 180ms var(--ease-out-quart);
 }
 
-.nav-cta:hover {
-  background: color-mix(in oklab, var(--accent) 85%, var(--fg));
-}
-
+.nav-cta:hover,
+.nav-cta:active,
+.nav-cta:focus-visible,
 .nav-cta[aria-pressed="true"] {
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent-ink);
 }
 
 /* ---------- Hero color block ----------
@@ -1456,6 +1499,7 @@ a.beyond-card:focus-visible .beyond-arrow {
   }
 }
 
+#experience,
 #beyond,
 #contact {
   scroll-margin-top: 0;
@@ -1470,15 +1514,17 @@ a.beyond-card:focus-visible .beyond-arrow {
   line-height: 0.98;
 }
 
-/* Beyond the Code and Contact sit tight: less air above the title and below the content.
-   Contact also runs straight into the footer on the home page, with no spacer band and
-   one dividing line (the footer's top border). */
+/* Experience, Beyond the Code and Contact sit tight: less air above the title and below
+   the content. Contact also runs straight into the footer on the home page, with no spacer
+   band and one dividing line (the footer's top border). */
+#experience > div,
 #beyond > div,
 #contact > div {
   padding-top: 2.5rem;
   padding-bottom: 3rem;
 }
 
+#experience header,
 #beyond header,
 #contact header {
   margin-bottom: 2rem;
@@ -1549,6 +1595,712 @@ main:has(#contact) + footer {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* ---------- Experience explorer ----------
+   Experience as a file explorer in an app window: a title bar with the filter, the roles as
+   files in two folders, the open file on the right, and a terminal line that echoes what
+   the pointer is about to do. Each folder, and the file open from it, takes its own lane
+   color. The window itself casts no shadow. */
+.xp-window {
+  --xp-ink: #15213a;
+  --xp-term: #15213a;
+  --xp-term-fg: #eef2fb;
+  --xp-term-muted: #a9b6cf;
+  position: relative;
+  border: 1.5px solid var(--xp-ink);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-elev);
+}
+
+:root[data-theme="dark"] .xp-window {
+  --xp-ink: rgba(148, 163, 184, 0.42);
+  --xp-term: #050811;
+  --xp-term-fg: #e6edf7;
+  --xp-term-muted: #9aa9c0;
+}
+
+.xp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 3.25rem;
+  padding: 0.45rem 0.85rem 0.45rem 1rem;
+  border-bottom: 1.5px solid var(--xp-ink);
+}
+
+.xp-bar-title {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.xp-tabs {
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+
+.xp-tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2rem;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px transparent;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--fg);
+  transition:
+    background-color 200ms var(--ease-out-quart),
+    color 200ms var(--ease-out-quart),
+    box-shadow 200ms var(--ease-out-quart);
+}
+
+.xp-tab i,
+.xp-cat i,
+.xp-tags i {
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--lane);
+}
+
+.xp-tab:hover,
+.xp-tab:focus-visible {
+  box-shadow: inset 0 0 0 1.5px var(--lane);
+}
+
+.xp-tab[aria-pressed="true"] {
+  background: var(--fg);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+  color: var(--bg-elev);
+}
+
+.xp-tab[aria-pressed="true"] i {
+  background: currentColor;
+}
+
+.xp-main {
+  display: grid;
+}
+
+.xp-tree {
+  min-width: 0;
+  padding: 0.6rem 0.5rem 1rem;
+}
+
+.xp-chevron {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 200ms var(--ease-out-quart);
+}
+
+.xp-folder-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-align: left;
+  color: var(--lane);
+  transition: background-color 180ms var(--ease-out-quart);
+}
+
+.xp-folder-head:hover {
+  background: color-mix(in oklab, var(--lane) 8%, transparent);
+}
+
+.xp-folder-head[aria-expanded="true"] > .xp-chevron {
+  transform: rotate(90deg);
+}
+
+.xp-folder-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.xp-folder-icon .is-open,
+.xp-folder-head:hover .xp-folder-icon .is-closed {
+  display: none;
+}
+
+.xp-folder-head:hover .xp-folder-icon .is-open {
+  display: inline;
+}
+
+.xp-files {
+  display: grid;
+  gap: 2px;
+}
+
+.xp-file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.55rem 0.6rem 0.55rem 2.5rem;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--fg);
+  transition:
+    background-color 180ms var(--ease-out-quart),
+    color 200ms var(--ease-out-quart),
+    opacity 200ms var(--ease-out-quart);
+}
+
+/* The ink pill behind the open file. It slides from row to row when another is opened. */
+.xp-file-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--fg);
+}
+
+.xp-file > :not(.xp-file-pill) {
+  position: relative;
+}
+
+.xp-file:hover:not([aria-current]),
+.xp-file[data-peek="match"]:not([aria-current]) {
+  background: color-mix(in oklab, var(--lane) 10%, transparent);
+}
+
+.xp-file[data-peek="dim"] {
+  opacity: 0.4;
+}
+
+.xp-file:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.xp-file[aria-current] {
+  color: var(--bg-elev);
+}
+
+.xp-file-text {
+  display: grid;
+  flex: 1;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.xp-file-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Kept in one piece, so a long title wraps before its course code or company does. */
+.xp-file-org {
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.xp-file-dates {
+  font-size: 0.8rem;
+  color: color-mix(in oklab, var(--fg) 70%, var(--muted));
+}
+
+.xp-file[aria-current] .xp-file-org,
+.xp-file[aria-current] .xp-file-dates {
+  color: color-mix(in oklab, var(--bg-elev) 74%, var(--fg));
+}
+
+.xp-file-live {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.2rem;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--good) 24%, transparent);
+}
+
+:root[data-theme="light"] .xp-file[aria-current] .xp-file-live {
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.26);
+}
+
+.xp-file-go,
+.xp-back,
+.xp-next,
+.xp-doc .xp-doc-cat {
+  display: none;
+}
+
+.xp-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.xp-pane-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.6rem;
+  padding: 0 1.75rem;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.xp-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lane);
+}
+
+.xp-doc-frame {
+  flex: 1;
+  padding: 1.25rem 1.75rem 1.75rem;
+}
+
+.xp-doc-title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--fg-strong);
+}
+
+.xp-doc-course {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.xp-doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.4rem;
+  margin-top: 0.9rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--fg);
+}
+
+/* The organization and the dates each underline themselves, left to right, in the
+   folder's color. */
+.xp-doc-org,
+.xp-doc-dates {
+  padding-bottom: 2px;
+  background: linear-gradient(var(--lane), var(--lane)) 0 100% / 0 1.5px no-repeat;
+  transition: background-size 240ms var(--ease-out-quart);
+}
+
+.xp-doc-org:hover,
+.xp-doc-dates:hover {
+  background-size: 100% 1.5px;
+}
+
+/* The dates sit at the right end of the line, in plain ink. */
+.xp-doc-dates {
+  flex: none;
+  margin-left: auto;
+  color: var(--fg);
+}
+
+.xp-metrics {
+  display: grid;
+  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+  width: min(100% - 6px, var(--cells) * 15.5rem);
+  margin-top: 1.4rem;
+  border: 1.5px solid var(--xp-ink);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 4px 5px 0 0 var(--lane);
+}
+
+.xp-metric {
+  padding: 0.9rem 1.25rem 1rem;
+  transition: background-color 200ms var(--ease-out-quart);
+}
+
+.xp-metric + .xp-metric {
+  border-left: 1px solid var(--line);
+}
+
+.xp-metric dd {
+  font-family: var(--font-heading);
+  font-size: 2.1rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--lane);
+  transition: transform 200ms var(--ease-out-quart);
+}
+
+.xp-metric dt {
+  margin-top: 0.5rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.xp-metric:hover {
+  background: color-mix(in oklab, var(--lane) 9%, transparent);
+}
+
+.xp-metric:hover dd {
+  transform: translateY(-3px);
+}
+
+.xp-bullets {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: color-mix(in oklab, var(--fg) 86%, var(--muted));
+}
+
+.xp-bullets li {
+  display: flex;
+  gap: 0.7rem;
+  transition:
+    transform 200ms var(--ease-out-quart),
+    opacity 200ms var(--ease-out-quart);
+}
+
+.xp-bullets li > .xp-chevron {
+  margin-top: 0.5em;
+  color: var(--muted);
+  transition: color 200ms var(--ease-out-quart);
+}
+
+/* Point at one line and it steps forward while the others step back. */
+.xp-bullets:hover li:not(:hover) {
+  opacity: 0.5;
+}
+
+.xp-bullets li:hover {
+  transform: translateX(4px);
+}
+
+.xp-bullets li:hover > .xp-chevron {
+  color: var(--lane);
+}
+
+.xp-num {
+  font-weight: 700;
+  color: var(--fg-strong);
+  background: linear-gradient(transparent 64%, color-mix(in oklab, var(--lane) 22%, transparent) 64%);
+}
+
+/* A linked name inside a bullet: set in the accent blue, with an underline only on hover. */
+.xp-link {
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 180ms var(--ease-out-quart);
+}
+
+.xp-link:hover,
+.xp-link:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.xp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 1.5rem;
+}
+
+.xp-tags li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--fg);
+  transition:
+    border-color 200ms var(--ease-out-quart),
+    color 200ms var(--ease-out-quart);
+}
+
+.xp-tags li:hover {
+  border-color: var(--lane);
+  color: var(--lane);
+}
+
+.xp-term {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.75rem;
+  background: var(--xp-term);
+  color: var(--xp-term-fg);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.xp-term-line {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xp-term-prompt {
+  color: #4ade80;
+}
+
+.xp-term-hint {
+  flex: none;
+  color: var(--xp-term-muted);
+}
+
+.xp-term-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  margin-left: 0.4rem;
+  vertical-align: text-bottom;
+  background: var(--xp-term-fg);
+  animation: hero-cursor-blink 1.1s steps(1, end) infinite;
+}
+
+@media (min-width: 48rem) {
+  .xp-main {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+
+  /* The dates stay on the first line; a long organization wraps beside them instead. */
+  .xp-doc-meta {
+    flex-wrap: nowrap;
+    align-items: baseline;
+  }
+
+  .xp-tree {
+    border-right: 1.5px solid var(--xp-ink);
+  }
+
+  .xp-pane {
+    min-height: 35rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .xp-main {
+    grid-template-columns: minmax(21rem, 34%) minmax(0, 1fr);
+  }
+
+  .xp-doc-frame {
+    padding: 1.35rem 2.75rem 2rem;
+  }
+
+  .xp-pane-bar,
+  .xp-term {
+    padding-inline: 1.75rem;
+  }
+}
+
+/* Below md the two panes become two views: the list of files, then the opened file. */
+@media (max-width: 47.99rem) {
+  .xp-bar {
+    display: block;
+    padding: 0;
+  }
+
+  .xp-bar-title {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-bottom: 1.5px solid var(--xp-ink);
+  }
+
+  .xp-tabs {
+    margin: 0.6rem 0.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .xp-tab {
+    gap: 0.35rem;
+    padding: 0 0.6rem;
+    font-size: 0.78rem;
+  }
+
+  .xp-window[data-view="file"] .xp-tabs,
+  .xp-window[data-view="file"] .xp-tree,
+  .xp-window[data-view="list"] .xp-pane,
+  .xp-crumb,
+  .xp-pane-cat,
+  .xp-term-hint {
+    display: none;
+  }
+
+  .xp-window[data-view="file"] .xp-bar-title {
+    border-bottom: 0;
+  }
+
+  .xp-window[data-view="list"] .xp-bar {
+    border-bottom-width: 1px;
+    border-bottom-color: var(--line);
+  }
+
+  .xp-tree {
+    padding: 0.35rem 0 0;
+  }
+
+  .xp-folder-head {
+    padding: 0.65rem 1rem;
+    border-radius: 0;
+  }
+
+  .xp-files {
+    gap: 0;
+  }
+
+  .xp-file {
+    min-height: 3.5rem;
+    padding: 0.75rem 1rem 0.75rem 1.75rem;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  .xp-file-pill {
+    border-radius: 0;
+  }
+
+  .xp-file-go {
+    display: flex;
+    color: var(--muted);
+  }
+
+  .xp-file[aria-current] .xp-file-go {
+    color: inherit;
+  }
+
+  .xp-pane-bar {
+    min-height: 2.9rem;
+    padding: 0 0.6rem;
+  }
+
+  .xp-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    padding: 0 0.5rem;
+    font-size: 0.82rem;
+    color: var(--fg);
+  }
+
+  .xp-back > .xp-chevron {
+    transform: rotate(180deg);
+  }
+
+  .xp-doc .xp-doc-cat {
+    display: inline-flex;
+    margin-bottom: 0.7rem;
+  }
+
+  .xp-doc-frame {
+    padding: 1.25rem 1.15rem 1.5rem;
+  }
+
+  .xp-metrics {
+    width: calc(100% - 6px);
+  }
+
+  .xp-metric {
+    padding: 0.75rem 0.8rem 0.8rem;
+  }
+
+  .xp-metric dd {
+    font-size: 1.5rem;
+  }
+
+  .xp-metric dt {
+    margin-top: 0.35rem;
+    font-size: 0.76rem;
+    line-height: 1.3;
+  }
+
+  .xp-bullets {
+    font-size: 0.98rem;
+  }
+
+  .xp-next {
+    display: grid;
+    justify-items: end;
+    gap: 0.15rem;
+    width: 100%;
+    padding: 0.7rem 1.15rem 0.8rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-heading);
+    font-size: 0.94rem;
+    font-weight: 600;
+    text-align: right;
+    color: var(--fg);
+  }
+
+  .xp-next > span {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .xp-term {
+    padding-inline: 1.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-bullets li:hover,
+  .xp-metric:hover dd {
+    transform: none;
+  }
+
+  .xp-term-cursor {
+    animation: none;
   }
 }
 

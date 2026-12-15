@@ -8,6 +8,7 @@ import { ProjectLab } from "@/components/projects/ProjectLab";
 import { BeyondCode } from "./BeyondCode";
 import { Contact } from "./Contact";
 import { RecruiterView } from "./RecruiterView";
+import { SectionFade } from "@/components/ui/SectionFade";
 import { Suspense, useLayoutEffect, useRef, type ReactNode } from "react";
 
 export function HomeContent({ skills }: { skills?: ReactNode }) {
@@ -31,7 +32,14 @@ export function HomeContent({ skills }: { skills?: ReactNode }) {
   return (
     <>
       <BootSequence />
-      <Hero />
+      <SectionFade />
+      {/* The hero is the page's first sheet, so it takes part in the section focus fade. */}
+      <div className="relative">
+        <Hero />
+        <div className="section-leave" aria-hidden="true">
+          <div suppressHydrationWarning />
+        </div>
+      </div>
       {/* Each section is its own Suspense boundary so React hydrates the page in small slices. */}
       <Suspense>
         <Experience />

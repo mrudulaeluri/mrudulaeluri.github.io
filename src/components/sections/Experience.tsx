@@ -1,32 +1,57 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { experience, type Role, type RoleCategory } from "@/data/experience";
 import { Section } from "@/components/ui/Section";
+import { WindowDots } from "@/components/ui/WindowDots";
 import { usePrefersReducedMotion } from "@/lib/hooks";
 
 type Tab = "all" | RoleCategory;
 
-const tabs: { id: Tab; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "engineering", label: "Engineering" },
-  { id: "teaching", label: "Teaching & Leadership" },
+/** The two folders of the explorer. Each takes a lane color for its files and their detail. */
+const folders: { id: RoleCategory; dir: string; label: string; lane: string }[] = [
+  { id: "engineering", dir: "engineering", label: "Engineering", lane: "ai" },
+  { id: "teaching", dir: "teaching-and-leadership", label: "Teaching & Leadership", lane: "dataeng" },
 ];
 
+const tabs: { id: Tab; label: string; lane?: string }[] = [{ id: "all", label: "All" }, ...folders];
+
+const EASE = [0.25, 1, 0.5, 1] as const;
+
+const folderOf = (role: Role) => folders.find((f) => f.id === role.category) ?? folders[0];
+const pathOf = (role: Role) => `${folderOf(role).dir}/${role.id}.md`;
 const isPlaceholder = (text: string) => /^\[.*\]$/.test(text.trim());
 
-/** Bolds numbers and metric-like tokens inside a bullet. */
+/** A bullet, with any of the role's linked phrases turned into links that open in a new tab. */
+function BulletText({ text, links }: { text: string; links?: Record<string, string> }) {
+  const phrases = Object.keys(links ?? {}).filter((phrase) => text.includes(phrase));
+  if (!links || phrases.length === 0) return <Highlighted text={text} />;
+  const escaped = phrases.map((phrase) => phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return (
+    <>
+      {text.split(new RegExp(`(${escaped.join("|")})`)).map((part, i) =>
+        links[part] ? (
+          <a key={i} href={links[part]} className="xp-link" target="_blank" rel="noreferrer">
+            {part}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : (
+          <Highlighted key={i} text={part} />
+        ),
+      )}
+    </>
+  );
+}
+
+/** Bolds numbers and metric-like tokens inside a bullet. A bare year is a date, not a result. */
 function Highlighted({ text }: { text: string }) {
-  if (isPlaceholder(text)) {
-    return <span className="italic text-muted">{text}</span>;
-  }
   const parts = text.split(/(\b\d[\d,.]*(?:%|\+|x|ms|M\+|K\+|M|K)?(?:-\d[\d,.]*%?)?\b|\bzero\b)/g);
   return (
     <>
       {parts.map((part, i) =>
-        /^(\d|zero)/.test(part) ? (
-          <strong key={i} className="font-semibold text-fg">
+        /^(\d|zero)/.test(part) && !/^(19|20)\d{2}$/.test(part) ? (
+          <strong key={i} className="xp-num">
             {part}
           </strong>
         ) : (
@@ -37,179 +62,328 @@ function Highlighted({ text }: { text: string }) {
   );
 }
 
-function RoleDetail({ role }: { role: Role }) {
+function Chevron() {
   return (
-    <div className="space-y-5" data-lane="backend">
-      <div>
-        <h3 className="text-2xl font-bold">{role.title}</h3>
-        <p className="mt-1 text-base text-muted">
-          {role.org} · {role.location}
-        </p>
-        <p className="mt-1 font-mono text-xs text-muted">
-          {role.start} {"->"} {role.end}
-        </p>
-      </div>
-      {role.metrics && role.metrics.length > 0 && (
-        <dl className="flex flex-wrap gap-2">
-          {role.metrics.map((m) => (
-            <div key={m.label} className="rounded-lg border border-line bg-surface px-3 py-2">
-              <dd className="font-mono text-lg font-medium leading-none" style={{ color: "var(--lane)" }}>
-                {m.value}
-              </dd>
-              <dt className="mt-1 text-[11px] text-muted">{m.label}</dt>
+    <svg className="xp-chevron" viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M4.5 2.5 8 6l-3.5 3.5" />
+    </svg>
+  );
+}
+
+function FolderIcon() {
+  return (
+    <svg className="xp-folder-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path className="is-closed" d="M1.75 4.25c0-.55.45-1 1-1h3.1l1.4 1.5h6c.55 0 1 .45 1 1v6c0 .55-.45 1-1 1H2.75c-.55 0-1-.45-1-1z" />
+      <path className="is-open" d="M1.75 12.25v-8c0-.55.45-1 1-1h3.1l1.4 1.5h5c.55 0 1 .45 1 1v1.25M1.75 12.25l1.7-4.6c.15-.4.5-.65.95-.65h9.85c.7 0 1.2.7.95 1.35l-1.2 3.25c-.15.4-.5.65-.95.65z" />
+    </svg>
+  );
+}
+
+/** One role, laid out as the opened file. Placeholders still to be written are left out. */
+function RoleDoc({ role }: { role: Role }) {
+  const folder = folderOf(role);
+  const where = [role.org, role.location].filter((t) => !isPlaceholder(t)).join(" · ");
+  const bullets = role.bullets.filter((b) => !isPlaceholder(b));
+  const tech = role.tech.filter((t) => !isPlaceholder(t));
+  const metrics = role.metrics ?? [];
+  return (
+    <>
+      <p className="xp-cat xp-doc-cat">
+        <i aria-hidden="true" />
+        {folder.label}
+      </p>
+      <h3 className="xp-doc-title">
+        {role.title}
+        {role.course && <span className="xp-doc-course"> ({role.course})</span>}
+      </h3>
+      <p className="xp-doc-meta">
+        {where && <span className="xp-doc-org">{where}</span>}
+        <span className="xp-doc-dates">
+          {role.start} – {role.end}
+        </span>
+      </p>
+      {metrics.length > 0 && (
+        <dl className="xp-metrics" style={{ ["--cells" as string]: metrics.length }}>
+          {metrics.map((m) => (
+            <div key={m.label} className="xp-metric">
+              <dd>{m.value}</dd>
+              <dt>{m.label}</dt>
             </div>
           ))}
         </dl>
       )}
-      <ul className="space-y-2.5 text-[15px] leading-relaxed text-muted">
-        {role.bullets.map((b) => (
-          <li key={b} className="flex gap-3">
-            <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: "var(--lane)" }} aria-hidden="true" />
-            <span>
-              <Highlighted text={b} />
-            </span>
-          </li>
-        ))}
-      </ul>
-      <ul className="flex flex-wrap gap-1.5" aria-label="Technologies">
-        {role.tech.map((t) => (
-          <li key={t} className="rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[11px] text-muted">
-            {t}
-          </li>
-        ))}
-      </ul>
-    </div>
+      {bullets.length > 0 && (
+        <ul className="xp-bullets">
+          {bullets.map((b) => (
+            <li key={b}>
+              <Chevron />
+              <span>
+                <BulletText text={b} links={role.links} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {tech.length > 0 && (
+        <ul className="xp-tags" aria-label="Technologies">
+          {tech.map((t) => (
+            <li key={t}>
+              <i aria-hidden="true" />
+              {t}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
+/**
+ * Experience as a small file explorer in an app window, like the hero portrait and the
+ * Contact window: roles are files in two folders on the left, the open one reads on the
+ * right, and a terminal line along the bottom echoes what the pointer is about to do.
+ * Below md the two panes become two views: the list, then the opened file.
+ * Styling lives in globals.css (.xp-*).
+ */
 export function Experience() {
-  const [tab, setTab] = useState<Tab>("all");
-  const roles = useMemo(() => experience.filter((r) => tab === "all" || r.category === tab), [tab]);
-  const [activeId, setActiveId] = useState(experience[0].id);
-  const [openId, setOpenId] = useState<string | null>(experience[0].id);
   const reduced = usePrefersReducedMotion();
-  const listRef = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<Tab>("all");
+  const [openId, setOpenId] = useState(experience[0].id);
+  const [collapsed, setCollapsed] = useState<Partial<Record<RoleCategory, boolean>>>({});
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [hoverTab, setHoverTab] = useState<Tab | null>(null);
+  const [view, setView] = useState<"list" | "file">("list");
+  const windowRef = useRef<HTMLDivElement>(null);
+  const treeRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
 
-  // Keep the selection inside the filtered list.
-  useEffect(() => {
-    if (!roles.some((r) => r.id === activeId)) setActiveId(roles[0]?.id ?? "");
-  }, [roles, activeId]);
+  const shown = folders.filter((f) => tab === "all" || f.id === tab);
+  const rolesIn = (id: RoleCategory) => experience.filter((r) => r.category === id);
+  const listed = shown.flatMap((f) => rolesIn(f.id));
+  const open = experience.find((r) => r.id === openId) ?? experience[0];
+  const openFolder = folderOf(open);
+  const next = listed[(listed.findIndex((r) => r.id === open.id) + 1) % listed.length];
+  const move = (duration: number) => (reduced ? { duration: 0 } : { duration, ease: EASE });
 
-  const active = roles.find((r) => r.id === activeId) ?? roles[0];
+  // The one file that Tab lands on: the open one while it is in the list, else the first.
+  const reachable = shown.filter((f) => !collapsed[f.id]).flatMap((f) => rolesIn(f.id));
+  const tabStop = reachable.some((r) => r.id === open.id) ? open.id : reachable[0]?.id;
 
-  const onListKey = (e: React.KeyboardEvent) => {
-    const i = roles.findIndex((r) => r.id === activeId);
-    let next = i;
-    if (e.key === "ArrowDown" || e.key === "ArrowRight") next = (i + 1) % roles.length;
-    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") next = (i - 1 + roles.length) % roles.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = roles.length - 1;
-    else return;
-    e.preventDefault();
-    setActiveId(roles[next].id);
-    listRef.current?.querySelector<HTMLElement>(`[data-role="${roles[next].id}"]`)?.focus();
+  const selectTab = (id: Tab) => {
+    setTab(id);
+    if (id !== "all" && open.category !== id) {
+      const first = rolesIn(id)[0];
+      if (first) setOpenId(first.id);
+    }
   };
 
+  // Below md the file replaces the list, so bring the top of the window back into view.
+  const settle = (focusBack: boolean) => {
+    requestAnimationFrame(() => {
+      const win = windowRef.current;
+      if (!win || !window.matchMedia("(max-width: 47.99rem)").matches) return;
+      const top = win.getBoundingClientRect().top;
+      if (top < 80) window.scrollTo({ top: window.scrollY + top - 96, behavior: reduced ? "instant" : "smooth" });
+      if (focusBack) backRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const openRole = (id: string, focusBack = true) => {
+    setOpenId(id);
+    setView("file");
+    settle(focusBack);
+  };
+
+  const closeFile = () => {
+    setView("list");
+    requestAnimationFrame(() => treeRef.current?.querySelector<HTMLElement>(`[data-role="${open.id}"]`)?.focus({ preventScroll: true }));
+  };
+
+  const onTreeKey = (e: React.KeyboardEvent) => {
+    const files = Array.from(treeRef.current?.querySelectorAll<HTMLElement>(".xp-file") ?? []);
+    const i = files.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    let to = i;
+    if (e.key === "ArrowDown") to = (i + 1) % files.length;
+    else if (e.key === "ArrowUp") to = (i - 1 + files.length) % files.length;
+    else if (e.key === "Home") to = 0;
+    else if (e.key === "End") to = files.length - 1;
+    else return;
+    e.preventDefault();
+    files[to].focus();
+  };
+
+  // The terminal line: what is open, or what the pointer is about to do.
+  const peekTab = hoverTab && hoverTab !== tab ? hoverTab : null;
+  const peekRole = !peekTab && hoverId && hoverId !== open.id ? experience.find((r) => r.id === hoverId) : null;
+  const command = peekTab
+    ? `ls ${peekTab === "all" ? "~/experience" : `${folders.find((f) => f.id === peekTab)?.dir}/`}`
+    : peekRole
+      ? `preview ${pathOf(peekRole)}`
+      : `open ${pathOf(open)}`;
+  const hint = peekTab ? "click to filter" : peekRole ? "click to open" : `${open.start} - ${open.end}`;
+
   return (
-    <Section id="experience" intro="Eight roles across engineering, teaching and leadership. Pick one to read the details.">
-      <div role="group" aria-label="Filter roles" className="mb-6 flex flex-wrap gap-2">
-        {tabs.map((t) => (
-          <button key={t.id} type="button" className="chip" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Desktop: two panels. */}
-      <div className="hidden gap-8 md:grid md:grid-cols-[300px_1fr] lg:grid-cols-[340px_1fr]">
-        <div ref={listRef} role="tablist" aria-orientation="vertical" aria-label="Roles" onKeyDown={onListKey} className="relative flex flex-col gap-1">
-          {roles.map((r) => {
-            const selected = r.id === active?.id;
-            return (
+    <Section id="experience">
+      <div ref={windowRef} className="xp-window" data-view={view}>
+        <div className="xp-bar">
+          <span className="xp-bar-title" aria-hidden="true">
+            <WindowDots />
+            <span>~/experience</span>
+          </span>
+          <div role="group" aria-label="Filter roles" className="xp-tabs">
+            {tabs.map((t) => (
               <button
-                key={r.id}
+                key={t.id}
                 type="button"
-                role="tab"
-                data-role={r.id}
-                id={`role-tab-${r.id}`}
-                aria-selected={selected}
-                aria-controls={`role-panel-${r.id}`}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => setActiveId(r.id)}
-                onFocus={() => setActiveId(r.id)}
-                className={`relative rounded-xl px-4 py-3 text-left transition-colors ${selected ? "text-fg" : "text-muted hover:text-fg"}`}
+                className="xp-tab"
+                data-lane={t.lane}
+                aria-pressed={tab === t.id}
+                onClick={() => selectTab(t.id)}
+                onMouseEnter={() => setHoverTab(t.id)}
+                onMouseLeave={() => setHoverTab(null)}
+                onFocus={() => setHoverTab(t.id)}
+                onBlur={() => setHoverTab(null)}
               >
-                {selected && (
-                  <motion.span
-                    layoutId="role-indicator"
-                    className="absolute inset-0 rounded-xl border border-line-strong bg-bg-elev"
-                    style={{ boxShadow: "0 0 0 1px color-mix(in oklab, var(--lane) 30%, transparent), 0 0 24px -8px color-mix(in oklab, var(--lane) 45%, transparent)" }}
-                    transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 38 }}
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="relative z-10 block font-heading text-[15px] font-semibold">{r.org}</span>
-                <span className="relative z-10 block text-sm">{r.title}</span>
-                <span className="relative z-10 mt-0.5 block font-mono text-[11px] text-muted">
-                  {r.start} {"->"} {r.end}
-                </span>
-                {selected && <span className="absolute inset-y-3 left-0 z-10 w-[3px] rounded-full" style={{ background: "var(--lane)" }} aria-hidden="true" />}
+                {t.lane && <i aria-hidden="true" />}
+                {t.label}
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
-        <div className="card card-static min-h-[360px] p-6 sm:p-8" data-lane="backend">
-          <AnimatePresence mode="wait" initial={false}>
-            {active && (
-              <motion.div
-                key={active.id}
-                role="tabpanel"
-                id={`role-panel-${active.id}`}
-                aria-labelledby={`role-tab-${active.id}`}
-                initial={reduced ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? undefined : { opacity: 0, y: -6 }}
-                transition={{ duration: 0.2 }}
-              >
-                <RoleDetail role={active} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
 
-      {/* Mobile: accordion. */}
-      <div className="flex flex-col gap-2 md:hidden">
-        {roles.map((r) => {
-          const open = openId === r.id;
-          return (
-            <div key={r.id} className="card card-static overflow-hidden" data-lane="backend">
-              <button
-                type="button"
-                aria-expanded={open}
-                aria-controls={`acc-${r.id}`}
-                onClick={() => setOpenId(open ? null : r.id)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-              >
-                <span>
-                  <span className="block font-heading text-[15px] font-semibold">{r.org}</span>
-                  <span className="block text-sm text-muted">{r.title}</span>
-                  <span className="block font-mono text-[11px] text-muted">
-                    {r.start} {"->"} {r.end}
-                  </span>
-                </span>
-                <span className={`font-mono text-muted transition-transform ${open ? "rotate-45" : ""}`} aria-hidden="true">
-                  +
-                </span>
+        <div className="xp-main">
+          <div ref={treeRef} className="xp-tree" onKeyDown={onTreeKey}>
+            <AnimatePresence initial={false}>
+              {shown.map((f) => {
+                const isOpen = !collapsed[f.id];
+                return (
+                  <motion.div
+                    key={f.id}
+                    className="xp-folder"
+                    data-lane={f.lane}
+                    initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+                    animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
+                    exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+                    transition={move(0.25)}
+                  >
+                    <button
+                      type="button"
+                      className="xp-folder-head"
+                      aria-expanded={isOpen}
+                      aria-controls={`xp-folder-${f.id}`}
+                      onClick={() => setCollapsed((c) => ({ ...c, [f.id]: isOpen }))}
+                    >
+                      <Chevron />
+                      <FolderIcon />
+                      <span>{f.dir}/</span>
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.ul
+                          id={`xp-folder-${f.id}`}
+                          className="xp-files"
+                          initial={{ height: 0, opacity: 0, overflow: "hidden" }}
+                          animate={{ height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }}
+                          exit={{ height: 0, opacity: 0, overflow: "hidden" }}
+                          transition={move(0.2)}
+                        >
+                          {rolesIn(f.id).map((r) => {
+                            const current = r.id === open.id;
+                            return (
+                              <li key={r.id}>
+                                <button
+                                  type="button"
+                                  className="xp-file"
+                                  data-role={r.id}
+                                  data-peek={peekTab && peekTab !== "all" ? (peekTab === r.category ? "match" : "dim") : undefined}
+                                  aria-current={current ? "true" : undefined}
+                                  aria-controls="xp-pane"
+                                  tabIndex={r.id === tabStop ? 0 : -1}
+                                  onClick={() => openRole(r.id)}
+                                  onMouseEnter={() => setHoverId(r.id)}
+                                  onMouseLeave={() => setHoverId(null)}
+                                  onFocus={() => setHoverId(r.id)}
+                                  onBlur={() => setHoverId(null)}
+                                >
+                                  {current && <motion.span layoutId="xp-pill" className="xp-file-pill" transition={move(0.25)} aria-hidden="true" />}
+                                  <span className="xp-file-text">
+                                    <span className="xp-file-title">
+                                      {r.title}
+                                      {r.course ? (
+                                        <span className="xp-file-org"> ({r.course})</span>
+                                      ) : (
+                                        r.orgShort && <span className="xp-file-org"> | {r.orgShort}</span>
+                                      )}
+                                    </span>
+                                    <span className="xp-file-dates">
+                                      {r.start} – {r.end}
+                                    </span>
+                                  </span>
+                                  {r.end === "Present" && (
+                                    <span className="xp-file-live">
+                                      <span className="sr-only">Current role</span>
+                                    </span>
+                                  )}
+                                  <span className="xp-file-go" aria-hidden="true">
+                                    <Chevron />
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </motion.ul>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+
+          <div id="xp-pane" className="xp-pane" data-lane={openFolder.lane}>
+            <div className="xp-pane-bar">
+              <button ref={backRef} type="button" className="xp-back" onClick={closeFile}>
+                <Chevron />
+                All roles
               </button>
-              {open && (
-                <div id={`acc-${r.id}`} className="border-t border-line px-4 py-4">
-                  <RoleDetail role={r} />
-                </div>
-              )}
+              <span className="xp-crumb">
+                {openFolder.dir} / {open.id}.md
+              </span>
+              <span className="xp-cat xp-pane-cat">
+                <i aria-hidden="true" />
+                {openFolder.label}
+              </span>
             </div>
-          );
-        })}
+            <div className="xp-doc-frame">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.article
+                  key={open.id}
+                  className="xp-doc"
+                  initial={reduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0, transition: move(0.24) }}
+                  exit={reduced ? undefined : { opacity: 0, transition: { duration: 0.09 } }}
+                >
+                  <RoleDoc role={open} />
+                </motion.article>
+              </AnimatePresence>
+            </div>
+            {next && next.id !== open.id && (
+              <button type="button" className="xp-next" onClick={() => openRole(next.id, false)}>
+                <span>next →</span>
+                {next.title}
+                {next.course && ` (${next.course})`}
+              </button>
+            )}
+            <p className="xp-term" aria-hidden="true">
+              <span className="xp-term-line">
+                <span className="xp-term-prompt">$</span> {command}
+                {!peekTab && !peekRole && <span className="xp-term-cursor" />}
+              </span>
+              <span className="xp-term-hint">{hint}</span>
+            </p>
+          </div>
+        </div>
       </div>
     </Section>
   );

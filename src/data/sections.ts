@@ -9,7 +9,7 @@ export interface SectionDef {
 
 /** Home page sections in order. Scrollspy and the progress bar read from here. */
 export const sections: SectionDef[] = [
-  { id: "experience", title: "Experience", lane: "backend" },
+  { id: "experience", title: "Experience", lane: "ml" },
   { id: "skills", title: "Skills", lane: "ai" },
   { id: "projects", title: "Projects" },
   { id: "beyond", title: "Beyond the Code", lane: "cloud" },

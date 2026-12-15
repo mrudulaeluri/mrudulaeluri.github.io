@@ -13,7 +13,7 @@ import { usePrefersReducedMotion } from "@/lib/hooks";
  */
 export function Nav() {
   const { theme, toggleTheme, recruiterMode, setRecruiterMode, goToSection, setPaletteOpen } = useUI();
-  const { activeSection, holdSection } = useActiveSection();
+  const { activeSection, holdSection, spyLock } = useActiveSection();
   const pathname = usePathname();
   const reduced = usePrefersReducedMotion();
   const onHome = pathname === "/";
@@ -23,7 +23,21 @@ export function Nav() {
   return (
     <header className="print-hidden pointer-events-none sticky top-0 z-40 px-3 pt-4 sm:pt-5">
       <nav aria-label="Primary" className="nav-pill pointer-events-auto mx-auto flex w-fit max-w-full items-center gap-1.5 p-1.5">
-        <Link href="/" className="nav-mark" aria-label={`${site.name}, home`}>
+        <Link
+          href="/"
+          className="nav-mark"
+          aria-label={`${site.name}, home`}
+          onClick={(e) => {
+            if (!onHome) return;
+            // Already on the home page, where a plain link to "/" does not move: go back
+            // to the hero ourselves, leaving the 30-second view if it is showing.
+            e.preventDefault();
+            spyLock.current = null;
+            if (window.location.hash) window.history.pushState(null, "", "/");
+            if (recruiterMode) setRecruiterMode(false);
+            else window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
+          }}
+        >
           ME
         </Link>
 
