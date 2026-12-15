@@ -50,7 +50,6 @@ export const resume = {
   projects: [
     {
       title: "VeraScore - LLM Hallucination Detection and Verification Engine",
-      slug: "verascore",
       dates: "Sep 2026",
       stack: "Python, PyTorch, Hugging Face Transformers, FastAPI, sentence-transformers, FAISS, Docker",
       bullets: [
@@ -90,7 +89,6 @@ export const resume = {
     },
     {
       title: "MemberHub - Full-Stack Membership Portal",
-      slug: "membership-portal",
       dates: "Sep 2026",
       stack: "React, TypeScript, Node.js, Express, PostgreSQL, Stripe API, JWT, Docker",
       bullets: [

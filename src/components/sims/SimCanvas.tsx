@@ -5,7 +5,7 @@ import type { SimId } from "@/data/types";
 import { laneById, type LaneId } from "@/data/lanes";
 import { useUI } from "@/components/providers/UIProvider";
 import { useInView, usePageVisible, usePrefersReducedMotion, useSize } from "@/lib/hooks";
-import { palettes } from "@/lib/theme";
+import { palettes, type Theme } from "@/lib/theme";
 import { sims } from "./registry";
 import type { SimEnv } from "./types";
 
@@ -19,13 +19,17 @@ export function SimCanvas({
   lane,
   title,
   className = "",
+  tone,
 }: {
   id: SimId;
   lane: LaneId;
   title: string;
   className?: string;
+  /** Draw with this theme's palette whatever the site theme is, for a slot that is always dark. */
+  tone?: Theme;
 }) {
-  const { theme } = useUI();
+  const ui = useUI();
+  const theme = tone ?? ui.theme;
   const reduced = usePrefersReducedMotion();
   const pageVisible = usePageVisible();
   const wrapRef = useRef<HTMLDivElement>(null);

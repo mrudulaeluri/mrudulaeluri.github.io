@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { lanes } from "@/data/lanes";
 import { site } from "@/data/site";
-import { visibleProjects } from "@/lib/projects";
+import { projectsUsingSkill, visibleProjects } from "@/lib/projects";
 import { skillGroups } from "@/data/skills";
 import { useUI } from "@/components/providers/UIProvider";
 
@@ -97,8 +97,11 @@ export function CommandPalette() {
       lane: p.lanes[0],
       run: () => router.push(`/projects/${p.slug}`),
     }));
+    // Only skills that a project uses: the action filters the projects.
     const skillActions: Action[] = skillGroups.flatMap((g) =>
-      g.skills.map((s) => ({
+      g.skills
+        .filter((s) => projectsUsingSkill(s).length > 0)
+        .map((s) => ({
         id: `k-${s.name}`,
         group: "Skills",
         label: s.name,

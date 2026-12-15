@@ -92,12 +92,31 @@ export const projects: Project[] = [
     ],
   },
   {
+    slug: "enterprise-ai-copilot",
+    name: "Enterprise AI Copilot",
+    title: "Enterprise AI Copilot",
+    hook: "An AI copilot for enterprise teams. Full write-up coming soon.",
+    lanes: ["ai", "fullstack", "cloud"],
+    flagshipOf: "ai",
+    featured: true,
+    status: "planned",
+    year: "2026",
+    // Placeholder entry: the write-up, stack, numbers and diagram are still to come.
+    stack: [],
+    bullets: ["Write-up coming soon.", "Write-up coming soon.", "Write-up coming soon."],
+    challenge: "Write-up coming soon.",
+    architecture: { nodes: [], edges: [] },
+    decisions: [],
+    metrics: [],
+  },
+  {
     slug: "clinical-rag-planner",
     name: "Clinical RAG Planner",
     title: "Cost-Aware Retrieval Planning for Clinical RAG",
     hook: "A clinical question could hit a database, a vector index or a knowledge graph. Which ones are worth paying for?",
     lanes: ["ai", "ml", "datasci"],
-    status: "in-progress",
+    status: "shipped",
+    featured: true,
     year: "2026",
     period: "Fall 2026, CSE 598",
     noPublicCode: true,
@@ -169,16 +188,16 @@ export const projects: Project[] = [
     name: "RAG Systems Survey",
     title: "Systems for Retrieval-Augmented Generation: A Survey",
     hook: "A RAG demo takes an afternoon. What decides whether it is fast, cheap and right in production?",
-    lanes: ["ai", "ml"],
-    status: "in-progress",
+    lanes: ["ml"],
+    status: "shipped",
     year: "2026",
     period: "CSE 598, Arizona State University",
     noPublicCode: true,
     stack: ["RAG", "Vector search", "Indexing", "Caching", "LLM serving"],
     bullets: [
-      "Surveying the systems side of **retrieval-augmented generation** for CSE 598 at ASU: how **retrieval**, **indexing**, **caching** and **serving** decisions shape a production pipeline",
-      "Comparing the design choices at each stage on three axes together, **latency**, **cost** and **answer quality**, instead of on answer quality alone",
-      "Organizing the literature by pipeline stage, so the tradeoffs for one part of the system can be read without the rest",
+      "Surveyed the systems side of **retrieval-augmented generation** for CSE 598 at ASU: how **retrieval**, **indexing**, **caching** and **serving** decisions shape a production pipeline",
+      "Compared the design choices at each stage on three axes together, **latency**, **cost** and **answer quality**, instead of on answer quality alone",
+      "Organized the literature by pipeline stage, so the tradeoffs for one part of the system can be read without the rest",
     ],
     challenge:
       "Most writing on RAG is about models and prompts. In a production pipeline, latency, cost and answer quality are set just as much by systems decisions: how documents are indexed, how retrieval runs, what gets cached and how the model is served. This survey maps those decisions and what each one costs.",
@@ -225,7 +244,6 @@ export const projects: Project[] = [
     status: "shipped",
     year: "2026",
     period: "Apr 2026",
-    featured: true,
     links: [{ label: "GitHub", href: "https://github.com/mrudulaeluri29/PatientConnect360" }],
     stack: [
       "Node.js",
@@ -293,110 +311,65 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "membership-portal",
-    name: "Membership Portal",
-    title: "Membership Portal: Subscription Management Web App",
-    hook: "Members want to pause, skip and switch plans whenever they like. Billing has to stay right every time.",
-    lanes: ["fullstack"],
-    status: "shipped",
-    year: "2025",
-    period: "Oct 2025",
-    stack: [
-      "TypeScript",
-      "React",
-      "Node.js",
-      "Express",
-      "GraphQL",
-      "PostgreSQL",
-      "Stripe API",
-      "AWS Lambda",
-      "Jest",
-      "Cypress",
-    ],
-    bullets: [
-      "Built a subscription portal in **React** and **TypeScript** on a Node.js **GraphQL** API where members choose plans, pause or skip deliveries and change billing cadence, with role-based access across 3 tiers",
-      "Kept billing state consistent across 1,000+ simulated plan changes by processing **Stripe webhooks** idempotently on **AWS Lambda**, acknowledging each in under 200ms",
-      "Cut manual regression passes from half a day to 10 minutes by automating 120+ **Jest** and **Cypress** tests in CI at 88% coverage",
-    ],
-    challenge:
-      "Stripe delivers webhooks at least once and sometimes out of order. If a pause and a plan switch arrive twice or swapped, the member's billing state has to end up exactly where they expect.",
-    architecture: {
-      nodes: [
-        { id: "ui", label: "React + TypeScript portal", why: "Plan changes are a few clicks, so the UI optimistically reflects them and reconciles on webhook." },
-        { id: "gql", label: "Node.js GraphQL API", why: "One schema serves member, staff and admin views with role checks in resolvers." },
-        { id: "db", label: "PostgreSQL", why: "Subscription state is relational: members, plans, tiers and an event log." },
-        { id: "stripe", label: "Stripe", why: "Stripe owns the money. The portal owns what the member sees and can change." },
-        { id: "lambda", label: "AWS Lambda webhook handler", why: "A tiny, stateless handler scales with webhook bursts and acknowledges in under 200ms." },
-        { id: "ci", label: "Jest + Cypress in CI", why: "120+ tests replaced a half-day manual regression pass." },
-      ],
-      edges: [
-        ["ui", "gql"],
-        ["gql", "db"],
-        ["gql", "stripe"],
-        ["stripe", "lambda"],
-        ["lambda", "db"],
-        ["gql", "ci"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Idempotent webhook processing",
-        detail:
-          "Each Stripe event id is recorded before any state change, so a redelivered event is a no-op and an out-of-order one resolves to the latest subscription state.",
-      },
-      {
-        title: "Acknowledge fast, reconcile after",
-        detail:
-          "The Lambda handler persists the event and returns in under 200ms, which keeps Stripe from retrying and lets reconciliation happen on its own schedule.",
-      },
-      {
-        title: "End-to-end tests for the money paths",
-        detail:
-          "Cypress covers pause, skip and switch flows and Jest covers the webhook state machine, so the 88% coverage number is weighted toward what can go wrong.",
-      },
-    ],
-    metrics: [
-      { value: "1,000+", label: "simulated plan changes with consistent billing state" },
-      { value: "<200ms", label: "webhook acknowledgment" },
-      { value: "88%", label: "test coverage across 120+ tests" },
-    ],
-  },
-  {
     slug: "skillledger",
     name: "SkillLedger",
     title: "SkillLedger: Multi-Role Career Verification Platform",
     hook: "How do you prove a career record hasn't been quietly edited?",
-    lanes: ["backend"],
+    lanes: ["fullstack", "backend", "cloud"],
+    flagshipOf: "fullstack",
     status: "shipped",
-    year: "2025",
-    period: "May 2025",
+    year: "2026",
+    period: "2025 to 2026",
+    featured: true,
+    sim: "hashchain",
     links: [{ label: "GitHub", href: "https://github.com/mrudulaeluri29/skillledger" }],
-    stack: ["Python", "Flask", "PostgreSQL", "SQLAlchemy", "Docker Compose", "JWT", "pytest"],
+    stack: [
+      "Python",
+      "FastAPI",
+      "Flask",
+      "React",
+      "TypeScript",
+      "PostgreSQL",
+      "SQLAlchemy",
+      "JWT",
+      "Docker",
+      "AWS ECS Fargate",
+      "RDS",
+      "Terraform",
+      "GitHub Actions",
+      "k6",
+      "pytest",
+    ],
     bullets: [
-      "Designed a multi-role verification API in **Flask** with **JWT** auth and **role-based access control** over a normalized 12-table **PostgreSQL** schema",
+      "Built a multi-role career verification platform, first as a **Flask** API and then rebuilt as an async **FastAPI** service with a **React** and **TypeScript** frontend, with **JWT** auth and role-based access over a normalized 12-table **PostgreSQL** schema, holding p95 API latency under 80ms at 500 concurrent users in **k6** load tests",
       "Made tampering detectable by building **SHA-256 hash-chained** audit logs where any edited record breaks the chain, verified across 10,000 seeded records",
-      "Reached 90% coverage with 60+ **pytest** API tests and containerized web, database and worker services with **Docker Compose** for one-command setup",
+      "Took it to production on AWS with **Terraform** modules for a multi-AZ VPC, **ECS Fargate** and **RDS PostgreSQL**, standing the environment up from zero in under 12 minutes and shipping zero-downtime **blue-green deploys** through **GitHub Actions** in under 8 minutes",
     ],
     challenge:
-      "A verified internship record is only worth something if nobody can quietly rewrite it later, including an administrator with database access. The platform needs tamper evidence, not just permissions.",
+      "A verified internship record is only worth something if nobody can quietly rewrite it later, including an administrator with database access. The platform needs tamper evidence, not just permissions. Then it has to leave the laptop: a VPC, a managed database and releases that never take the site down, all reproducible from a single command.",
     architecture: {
       nodes: [
         { id: "roles", label: "Students, mentors, admins, companies", why: "Four roles with different workflows share one record of truth." },
-        { id: "api", label: "Flask API + JWT", why: "JWT keeps the API stateless so the web, database and worker services scale separately." },
+        { id: "ui", label: "React + TypeScript", why: "The frontend ships as a static bundle, which keeps the container image small." },
+        { id: "ci", label: "GitHub Actions pipeline", why: "Tests, image build and a Terraform plan check run before any deploy can start." },
+        { id: "tf", label: "Terraform modules + remote state", why: "The whole environment stands up from zero in under 12 minutes, with state locking so two applies never collide." },
+        { id: "ecs", label: "ECS Fargate (blue-green)", why: "Two target groups let a release go live only after health checks pass." },
+        { id: "k6", label: "k6 load tests", why: "Latency numbers come from a load test in the pipeline, not from a laptop." },
+        { id: "api", label: "Async FastAPI + JWT", why: "Async handlers hold p95 under 80ms at 500 concurrent users, and JWT keeps the API stateless." },
         { id: "rbac", label: "Role-based access control", why: "Every route checks role before it touches a record, which is the first line of defense." },
-        { id: "db", label: "PostgreSQL (12 tables)", why: "A normalized schema with constraints enforces integrity below the application layer." },
+        { id: "db", label: "RDS PostgreSQL (12 tables, multi-AZ)", why: "A normalized schema with constraints enforces integrity below the application layer, and a standby means a zone failure is not a data loss." },
         { id: "chain", label: "SHA-256 hash-chained audit log", why: "Each audit entry hashes the previous one, so editing any record breaks every later link." },
-        { id: "worker", label: "Worker service", why: "Chain verification over 10,000 records runs off the request path." },
-        { id: "compose", label: "Docker Compose", why: "One command stands up web, database and worker for reviewers and tests." },
       ],
       edges: [
-        ["roles", "api"],
+        ["roles", "ui"],
+        ["ui", "api"],
+        ["ci", "tf"],
+        ["tf", "ecs"],
+        ["ecs", "api"],
+        ["k6", "api"],
         ["api", "rbac"],
         ["rbac", "db"],
         ["db", "chain"],
-        ["worker", "chain"],
-        ["compose", "api"],
-        ["compose", "worker"],
       ],
     },
     decisions: [
@@ -411,74 +384,6 @@ export const projects: Project[] = [
           "Twelve tables with foreign keys and checks mean a bug in the API cannot create an orphaned verification.",
       },
       {
-        title: "Tests at the API boundary",
-        detail:
-          "60+ pytest tests exercise routes with real role tokens, which catches authorization mistakes that unit tests would miss.",
-      },
-    ],
-    metrics: [
-      { value: "10,000", label: "seeded records verified through the hash chain" },
-      { value: "12", label: "tables in the normalized schema" },
-      { value: "90%", label: "coverage from 60+ API tests" },
-    ],
-  },
-  {
-    slug: "skillledger-v2",
-    name: "SkillLedger v2",
-    title: "SkillLedger v2: Cloud-Deployed Career Verification Platform",
-    hook: 'Taking a working app from "runs on my laptop" to production on AWS.',
-    lanes: ["fullstack", "cloud"],
-    flagshipOf: "fullstack",
-    status: "in-progress",
-    year: "2026",
-    sim: "hashchain",
-    stack: [
-      "FastAPI",
-      "React",
-      "TypeScript",
-      "PostgreSQL",
-      "Docker",
-      "AWS ECS Fargate",
-      "RDS",
-      "Terraform",
-      "GitHub Actions",
-      "k6",
-    ],
-    bullets: [
-      "Rebuilt SkillLedger as an async **FastAPI** service with a **React** and **TypeScript** frontend, holding p95 API latency under 80ms at 500 concurrent users in **k6** load tests",
-      "Provisioned the full environment as code with **Terraform** modules for a multi-AZ VPC, **ECS Fargate** and **RDS PostgreSQL**, standing it up from zero in under 12 minutes with remote state locking",
-      "Shipped zero-downtime releases through a **GitHub Actions** pipeline with tests, image builds, Terraform plan checks and **blue-green deploys**, keeping deploy time under 8 minutes at 85% test coverage",
-    ],
-    challenge:
-      "The original SkillLedger works on one machine. Production means a VPC, a managed database, containers that restart on their own and releases that never take the site down, all reproducible from a single command.",
-    architecture: {
-      nodes: [
-        { id: "ui", label: "React + TypeScript", why: "The frontend ships as a static bundle, which keeps the container image small." },
-        { id: "api", label: "Async FastAPI", why: "Async handlers hold p95 under 80ms at 500 concurrent users without extra instances." },
-        { id: "ecs", label: "ECS Fargate (blue-green)", why: "Two target groups let a release go live only after health checks pass." },
-        { id: "rds", label: "RDS PostgreSQL (multi-AZ)", why: "A managed database with a standby means a zone failure is not a data loss." },
-        { id: "tf", label: "Terraform modules + remote state", why: "The whole environment stands up from zero in under 12 minutes, with state locking so two applies never collide." },
-        { id: "ci", label: "GitHub Actions pipeline", why: "Tests, image build and a Terraform plan check run before any deploy can start." },
-        { id: "k6", label: "k6 load tests", why: "Latency numbers come from a load test in the pipeline, not from a laptop." },
-      ],
-      edges: [
-        ["ui", "api"],
-        ["api", "ecs"],
-        ["ecs", "rds"],
-        ["tf", "ecs"],
-        ["tf", "rds"],
-        ["ci", "tf"],
-        ["ci", "ecs"],
-        ["k6", "api"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Fargate over self-managed EC2",
-        detail:
-          "Serverless containers remove patching and capacity planning. The tradeoff is less control over the host, which this service does not need.",
-      },
-      {
         title: "Blue-green over rolling deploys",
         detail:
           "Blue-green makes a rollback a target group swap, which is the fastest way back when a release misbehaves.",
@@ -490,6 +395,7 @@ export const projects: Project[] = [
       },
     ],
     metrics: [
+      { value: "10,000", label: "seeded records verified through the hash chain" },
       { value: "<80ms", label: "p95 API latency at 500 concurrent users" },
       { value: "<12 min", label: "to stand up the environment from zero" },
       { value: "<8 min", label: "zero-downtime deploy time" },
@@ -501,10 +407,9 @@ export const projects: Project[] = [
     title: "Scalable Commerce Engine: Subscription Ordering and Fulfillment Platform",
     hook: "Orders keep coming in even when the shipping service goes down.",
     lanes: ["backend", "cloud"],
-    status: "shipped",
+    status: "planned",
     year: "2026",
     period: "Jan 2026",
-    featured: true,
     stack: [
       "Java",
       "Spring Boot",
@@ -569,15 +474,14 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "hotel-data-validation",
-    name: "Hotel Data Validation System",
-    title: "Hotel Data Validation System: ETL and Data Quality Pipeline",
+    slug: "hotel-data-warehouse",
+    name: "Hotel Data Warehouse",
+    title: "Hotel Data Warehouse: ETL and Data Quality Pipeline",
     hook: "Bad data in a report is worse than no report.",
     lanes: ["dataeng"],
-    status: "shipped",
+    status: "planned",
     year: "2025",
     period: "Nov 2025",
-    featured: true,
     stack: ["Python", "pandas", "Apache Airflow", "PostgreSQL", "AWS S3", "pytest"],
     bullets: [
       "Built an **Apache Airflow** ETL pipeline that loads 500,000+ hotel booking records per run from **S3** into **PostgreSQL** in under 90 seconds",
@@ -629,72 +533,11 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "autodiff-engine",
-    name: "Autodiff Engine",
-    title: "Reverse-mode Autodiff Engine",
-    hook: "What does PyTorch actually do when you call backward()?",
-    lanes: ["ml"],
-    status: "shipped",
-    year: "2026",
-    period: "Fall 2026, CSE 598",
-    noPublicCode: true,
-    stack: ["Python", "NumPy", "pytest"],
-    bullets: [
-      "Implemented **reverse-mode automatic differentiation** over a dynamic computational graph in **Python** and **NumPy**, with topological-sort backpropagation, passing all 20 autograder tests",
-      "Verified every gradient against finite differences to within 1e-6 across 1,000 randomized test graphs",
-      "Trained a small MLP end to end on the engine, matching **PyTorch's** loss curve within 1% on MNIST",
-    ],
-    challenge:
-      "Every operation has to record enough about itself to be differentiated later, in the right order, with gradients accumulating correctly when a value is used more than once.",
-    architecture: {
-      nodes: [
-        { id: "tensor", label: "Tensor with grad and parents", why: "Each value remembers the operation that made it, which is what makes the graph dynamic." },
-        { id: "ops", label: "Ops with local derivatives", why: "Every op knows only its own derivative, and the chain rule does the rest." },
-        { id: "graph", label: "Dynamic computational graph", why: "The graph is built as Python runs, so control flow in the model just works." },
-        { id: "topo", label: "Topological sort", why: "Reverse topological order guarantees a node's gradient is complete before it flows to its parents." },
-        { id: "back", label: "Backpropagation", why: "Gradients accumulate with addition, which handles values used in several places." },
-        { id: "check", label: "Finite-difference checks", why: "Comparing against numeric derivatives on 1,000 random graphs catches sign and shape mistakes." },
-        { id: "mlp", label: "MLP on MNIST", why: "Training a real model is the end-to-end test that the pieces compose." },
-      ],
-      edges: [
-        ["tensor", "ops"],
-        ["ops", "graph"],
-        ["graph", "topo"],
-        ["topo", "back"],
-        ["back", "check"],
-        ["back", "mlp"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Dynamic graph over static tape",
-        detail:
-          "Building the graph during the forward pass, the way PyTorch does, means Python control flow in a model needs no special handling.",
-      },
-      {
-        title: "Accumulate, never assign, gradients",
-        detail:
-          "A tensor used twice receives two gradient contributions. Adding them is the difference between a correct engine and one that trains almost right.",
-      },
-      {
-        title: "Numeric gradients as ground truth",
-        detail:
-          "Finite differences are slow but obviously correct, which makes them the right oracle for 1,000 randomized graphs.",
-      },
-    ],
-    metrics: [
-      { value: "20/20", label: "autograder tests passing" },
-      { value: "1e-6", label: "gradient tolerance against finite differences" },
-      { value: "1,000", label: "randomized test graphs" },
-    ],
-  },
-  {
     slug: "ai-log-intelligence",
     name: "AI Log Intelligence",
     title: "AI Log Intelligence System: RAG-Powered Incident Analysis",
     hook: "It's 2 a.m., something broke, and there are 50,000 log lines a minute. What went wrong?",
     lanes: ["ai", "backend", "dataeng"],
-    flagshipOf: "ai",
     status: "planned",
     year: "2026",
     sim: "logstream",
@@ -822,67 +665,6 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "verascore",
-    name: "VeraScore",
-    title: "VeraScore: LLM Hallucination Detection and Verification Engine",
-    hook: "The model sounds completely confident. Is it actually telling the truth?",
-    lanes: ["ai", "ml"],
-    status: "planned",
-    year: "2026",
-    period: "Sep 2026",
-    stack: ["Python", "PyTorch", "Hugging Face Transformers", "FastAPI", "sentence-transformers", "FAISS", "Docker"],
-    bullets: [
-      "Built a multi-signal hallucination detection engine in **Python**, **PyTorch** and **Hugging Face Transformers** that scores LLM answers for faithfulness against source context, served through **FastAPI** in **Docker**",
-      "Closed the blind spot of single-signal checkers, which miss fluent, on-topic fabrications, by combining **semantic entailment** classification, **self-consistency sampling** and **contradiction detection** over evidence retrieved with **FAISS** into one score",
-      "Reached 89% detection precision and 84% recall on held-out cases by curating and labeling a 200-example benchmark of grounded and hallucinated responses",
-    ],
-    challenge:
-      "The most dangerous hallucinations are fluent and on topic, so a single check like entailment passes them. Catching them takes several independent signals that fail in different ways.",
-    architecture: {
-      nodes: [
-        { id: "answer", label: "LLM answer + source context", why: "The engine scores an answer against the context it was supposed to use." },
-        { id: "faiss", label: "FAISS evidence retrieval", why: "Pulling the most relevant evidence spans first keeps the classifiers focused on what matters." },
-        { id: "entail", label: "Semantic entailment classifier", why: "Does the evidence support each claim? This is the strongest single signal and still misses fluent fabrications." },
-        { id: "consist", label: "Self-consistency sampling", why: "An answer the model cannot reproduce across samples is more likely invented." },
-        { id: "contra", label: "Contradiction detection", why: "Catching claims that conflict with the evidence covers the case entailment misses." },
-        { id: "score", label: "Combined faithfulness score", why: "Three signals combined into one number are easier to threshold and explain than three dials." },
-        { id: "api", label: "FastAPI in Docker", why: "A containerized API makes the checker a drop-in step in any LLM pipeline." },
-      ],
-      edges: [
-        ["answer", "faiss"],
-        ["faiss", "entail"],
-        ["faiss", "contra"],
-        ["answer", "consist"],
-        ["entail", "score"],
-        ["consist", "score"],
-        ["contra", "score"],
-        ["score", "api"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Several weak signals over one strong one",
-        detail:
-          "Entailment, self-consistency and contradiction detection fail on different inputs. Combining them is what closes the fluent fabrication blind spot.",
-      },
-      {
-        title: "A hand-labeled benchmark",
-        detail:
-          "The 89% precision and 84% recall numbers come from a curated 200-example set with held-out cases, because synthetic hallucinations are too easy.",
-      },
-      {
-        title: "Retrieval before classification",
-        detail:
-          "FAISS narrows the context to relevant evidence so the classifiers compare claims to the right spans instead of the whole document.",
-      },
-    ],
-    metrics: [
-      { value: "89%", label: "detection precision on held-out cases" },
-      { value: "84%", label: "recall" },
-      { value: "200", label: "hand-labeled benchmark examples" },
-    ],
-  },
-  {
     slug: "llm-inference-server",
     name: "LLM Inference Server",
     title: "LLM Inference Server: Batched, Cache-Aware Model Serving",
@@ -946,255 +728,6 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "feature-store",
-    name: "Feature Store",
-    title: "Feature Store: Offline and Online Features with Point-in-Time Correctness",
-    hook: "Your model looked great in training and failed in production. Was it secretly reading the future?",
-    lanes: ["ml", "dataeng"],
-    status: "planned",
-    year: "2026",
-    stack: ["Python", "FastAPI", "Redis", "DuckDB", "Parquet", "PostgreSQL", "Apache Airflow"],
-    bullets: [
-      "Built offline (**Parquet** and **DuckDB**) and online (**Redis**) feature stores fed by a single **Airflow** materialization pipeline, serving online features at p99 under 10ms",
-      "Eliminated label leakage by implementing **point-in-time joins** over 10M rows, verified with zero leaks in a dedicated test suite",
-      "Held offline-to-online feature skew under 0.5%, measured by nightly parity checks, by computing both stores from one shared feature definition",
-    ],
-    challenge:
-      "A training set built with a naive join quietly includes information that did not exist at prediction time. The store has to reconstruct exactly what was known at each timestamp, and serve the same values online.",
-    architecture: {
-      nodes: [
-        { id: "defs", label: "Shared feature definitions", why: "One definition computes both stores, which is what keeps skew under 0.5%." },
-        { id: "airflow", label: "Airflow materialization", why: "A single scheduled pipeline writes offline and online stores in the same run." },
-        { id: "parquet", label: "Parquet + DuckDB offline store", why: "Columnar files and an in-process engine make 10M-row point-in-time joins fast and cheap." },
-        { id: "pit", label: "Point-in-time join", why: "Each training row only sees feature values with timestamps before its label time." },
-        { id: "redis", label: "Redis online store", why: "Latest feature values in memory serve at p99 under 10ms." },
-        { id: "api", label: "FastAPI serving", why: "Models fetch online features through one endpoint with a stable schema." },
-        { id: "parity", label: "Nightly parity checks", why: "Comparing offline and online values every night turns skew into a number instead of a surprise." },
-      ],
-      edges: [
-        ["defs", "airflow"],
-        ["airflow", "parquet"],
-        ["airflow", "redis"],
-        ["parquet", "pit"],
-        ["redis", "api"],
-        ["parquet", "parity"],
-        ["redis", "parity"],
-      ],
-    },
-    decisions: [
-      {
-        title: "DuckDB over a warehouse for the offline store",
-        detail:
-          "Point-in-time joins over Parquet run in-process with no cluster to manage, which fits a store this size and keeps tests fast.",
-      },
-      {
-        title: "One definition, two stores",
-        detail:
-          "Writing feature logic once and materializing it twice removes the most common source of training-serving skew.",
-      },
-      {
-        title: "A leak test suite, not a code review",
-        detail:
-          "Leakage is verified with tests that plant future-dated values and assert they never appear in a training row.",
-      },
-    ],
-    metrics: [
-      { value: "<10ms", label: "p99 online feature latency" },
-      { value: "0", label: "leaks across point-in-time joins over 10M rows" },
-      { value: "<0.5%", label: "offline-to-online skew" },
-    ],
-  },
-  {
-    slug: "collaborative-board",
-    name: "Real-Time Collaborative Board",
-    title: "Real-Time Collaborative Board: Multiplayer Whiteboard with CRDTs",
-    hook: "Two people drag the same sticky note at the same time. Who wins?",
-    lanes: ["fullstack", "backend"],
-    status: "planned",
-    year: "2026",
-    stack: ["TypeScript", "React", "Node.js", "WebSockets", "Yjs", "Redis", "PostgreSQL", "Playwright"],
-    bullets: [
-      "Built a multiplayer whiteboard in **React**, **TypeScript** and **Node.js** with **WebSocket** sync and live presence, supporting 50 concurrent editors per board at p95 sync latency under 100ms",
-      "Resolved conflicting edits and offline reconnects by modeling board state as **Yjs CRDTs**, merging with zero lost changes across 500 randomized conflict tests",
-      "Scaled across multiple server instances with **Redis pub-sub** and covered every sync path with 40+ **Playwright** end-to-end tests in CI",
-    ],
-    challenge:
-      "Concurrent edits, dropped connections and users coming back online with stale state all have to converge to the same board, with nobody's work lost and nobody asked to resolve a conflict by hand.",
-    architecture: {
-      nodes: [
-        { id: "react", label: "React board UI", why: "The UI renders from the CRDT document, so every change is a document update." },
-        { id: "yjs", label: "Yjs CRDT document", why: "CRDTs merge concurrent edits deterministically, which is what makes conflicts disappear." },
-        { id: "ws", label: "WebSocket sync + presence", why: "A persistent connection carries both document updates and cursor presence." },
-        { id: "node", label: "Node.js sync servers", why: "Stateless servers can be added as boards and editors grow." },
-        { id: "redis", label: "Redis pub-sub", why: "Updates fan out across server instances so two editors on different servers still see each other." },
-        { id: "pg", label: "PostgreSQL snapshots", why: "Periodic document snapshots make reloads fast and keep history durable." },
-        { id: "pw", label: "Playwright end-to-end tests", why: "40+ browser tests drive real concurrent sessions, which unit tests cannot simulate." },
-      ],
-      edges: [
-        ["react", "yjs"],
-        ["yjs", "ws"],
-        ["ws", "node"],
-        ["node", "redis"],
-        ["node", "pg"],
-        ["pw", "react"],
-      ],
-    },
-    decisions: [
-      {
-        title: "CRDTs over operational transforms",
-        detail:
-          "Yjs handles offline edits and reconnects without a central ordering server, and the 500 randomized conflict tests exercise exactly that.",
-      },
-      {
-        title: "Redis pub-sub for horizontal scale",
-        detail:
-          "Servers do not need to share memory. Publishing updates through Redis keeps every instance equivalent.",
-      },
-      {
-        title: "Browser-level tests for sync",
-        detail:
-          "Sync bugs show up between two real browsers, so the test suite opens two and checks they converge.",
-      },
-    ],
-    metrics: [
-      { value: "50", label: "concurrent editors per board at p95 under 100ms" },
-      { value: "0", label: "lost changes across 500 randomized conflict tests" },
-      { value: "40+", label: "Playwright end-to-end tests" },
-    ],
-  },
-  {
-    slug: "url-shortener",
-    name: "URL Shortener",
-    title: "URL Shortener with Analytics: High-Throughput Link Service",
-    hook: "A link goes viral. Can the service take the spike, and would you even know if it couldn't?",
-    lanes: ["cloud", "backend"],
-    flagshipOf: "cloud",
-    status: "planned",
-    year: "2026",
-    sim: "cache",
-    stack: [
-      "Go",
-      "PostgreSQL",
-      "Redis",
-      "Docker",
-      "AWS ECS Fargate",
-      "OpenTelemetry",
-      "Prometheus",
-      "Grafana",
-      "Jaeger",
-      "k6",
-    ],
-    bullets: [
-      "Built a **Go** link service on **AWS ECS Fargate** handling 10K redirects per second at p99 under 20ms in **k6** load tests, with a 95% **Redis** cache hit rate",
-      "Protected the service from hot keys and abusive clients with **token-bucket rate limiting** per API key, keeping legitimate error rates under 0.1% during simulated traffic spikes",
-      "Detected injected latency regressions within 2 minutes by instrumenting the service with **OpenTelemetry** tracing and defining **SLOs** with multi-window burn-rate alerts in **Prometheus** and **Grafana**",
-    ],
-    challenge:
-      "One viral link concentrates traffic on a single key, and one abusive client can look like a viral link. The service has to stay fast through both and tell you within minutes when it is not.",
-    architecture: {
-      nodes: [
-        { id: "edge", label: "Clients + k6 load", why: "Spikes are simulated with k6 so the numbers come from traffic, not guesses." },
-        { id: "rl", label: "Token-bucket rate limiter", why: "Per-key buckets stop abusive clients without touching legitimate ones, keeping error rates under 0.1%." },
-        { id: "go", label: "Go redirect service", why: "Go handles 10K redirects per second on small Fargate tasks." },
-        { id: "redis", label: "Redis cache", why: "A 95% hit rate means most redirects never reach the database." },
-        { id: "pg", label: "PostgreSQL", why: "Links and click analytics live in a durable store behind the cache." },
-        { id: "otel", label: "OpenTelemetry + Jaeger", why: "Traces show which hop added latency when a regression is injected." },
-        { id: "slo", label: "SLOs + burn-rate alerts", why: "Multi-window burn-rate alerts page on real error budget loss, not on one slow minute." },
-        { id: "graf", label: "Prometheus + Grafana", why: "Latency and hit rate are dashboards, so a regression is visible within 2 minutes." },
-      ],
-      edges: [
-        ["edge", "rl"],
-        ["rl", "go"],
-        ["go", "redis"],
-        ["redis", "pg"],
-        ["go", "otel"],
-        ["otel", "graf"],
-        ["graf", "slo"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Cache in front, database behind",
-        detail:
-          "Redirects are read-heavy and tolerate a little staleness, so Redis answers 95% of them and PostgreSQL stays small and calm.",
-      },
-      {
-        title: "Rate limit by API key, not by IP",
-        detail:
-          "Token buckets per key separate one abusive client from many legitimate ones behind the same network.",
-      },
-      {
-        title: "Burn-rate alerts over static thresholds",
-        detail:
-          "Alerting on error budget burn across two windows catches sustained regressions fast while ignoring blips.",
-      },
-    ],
-    metrics: [
-      { value: "10K", label: "redirects per second at p99 under 20ms" },
-      { value: "95%", label: "Redis cache hit rate" },
-      { value: "<2 min", label: "to detect an injected latency regression" },
-    ],
-  },
-  {
-    slug: "queryscope",
-    name: "QueryScope",
-    title: "QueryScope: SQL Workload Analyzer and Benchmarking Toolkit",
-    hook: "Which of your queries is actually slow, and why?",
-    lanes: ["dataeng"],
-    status: "planned",
-    year: "2026",
-    stack: ["Python", "SQL", "PostgreSQL", "DuckDB", "TPC-H", "pg_stat_statements", "Docker", "Grafana", "pytest"],
-    bullets: [
-      "Built a SQL workload analyzer in **Python** that replays captured workloads on **TPC-H** at scale factor 10 (60M+ rows) and ranks the costliest JOINs from **EXPLAIN ANALYZE** plans",
-      "Cut p95 latency on 22 queries by 47% with index and query-rewrite recommendations, and flagged 9 plan regressions between **PostgreSQL** versions",
-      "Showed **DuckDB** running aggregate scans 8x faster than PostgreSQL in a reproducible benchmark, documenting when columnar storage is worth it",
-    ],
-    challenge:
-      "Slow queries hide behind averages, and a plan that was fine on one PostgreSQL version can regress on the next. The toolkit has to replay a real workload, explain where time goes and recommend changes it can prove.",
-    architecture: {
-      nodes: [
-        { id: "capture", label: "pg_stat_statements capture", why: "Real workloads come from what the database already records, not from synthetic queries." },
-        { id: "tpch", label: "TPC-H at scale factor 10", why: "60M+ rows make join costs visible in a way a sample dataset never would." },
-        { id: "replay", label: "Workload replayer", why: "Replaying the same workload before and after a change is the only fair comparison." },
-        { id: "explain", label: "EXPLAIN ANALYZE parser", why: "Plan trees reveal which JOIN is costly, not just which query is slow." },
-        { id: "rec", label: "Index and rewrite recommender", why: "Recommendations are verified by replay, which is how the 47% p95 reduction is measured." },
-        { id: "duck", label: "DuckDB comparison", why: "Running the same aggregates in a columnar engine shows when the 8x is worth a second system." },
-        { id: "graf", label: "Grafana reports", why: "Regressions between versions are charted so they are hard to miss." },
-      ],
-      edges: [
-        ["capture", "replay"],
-        ["tpch", "replay"],
-        ["replay", "explain"],
-        ["explain", "rec"],
-        ["rec", "replay"],
-        ["replay", "duck"],
-        ["replay", "graf"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Replay over micro-benchmarks",
-        detail:
-          "Measuring a captured workload end to end catches interactions between queries that isolated benchmarks miss.",
-      },
-      {
-        title: "Rank by plan cost, not query time",
-        detail:
-          "Parsing EXPLAIN ANALYZE finds the costliest JOIN inside a query, which is where an index actually helps.",
-      },
-      {
-        title: "Document when columnar loses",
-        detail:
-          "The DuckDB comparison records the workloads where it does not win, so the recommendation is honest.",
-      },
-    ],
-    metrics: [
-      { value: "47%", label: "lower p95 latency across 22 queries" },
-      { value: "9", label: "plan regressions flagged between PostgreSQL versions" },
-      { value: "8x", label: "faster aggregate scans in DuckDB" },
-    ],
-  },
-  {
     slug: "market-data-pipeline",
     name: "Real-Time Market Data Pipeline",
     title: "Real-Time Market Data Pipeline: Streaming Tick Ingestion and Quality Checks",
@@ -1255,69 +788,12 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "ab-testing-platform",
-    name: "A/B Testing Platform",
-    title: "A/B Testing Platform: Experiment Design and Analysis",
-    hook: "The new button got 3% more clicks. Is that real, or just noise?",
-    lanes: ["datasci"],
-    flagshipOf: "datasci",
-    status: "planned",
-    year: "2026",
-    sim: "abtest",
-    stack: ["Python", "SciPy", "statsmodels", "pandas", "PostgreSQL", "Streamlit"],
-    bullets: [
-      "Built an experimentation platform in **Python** and **statsmodels** with **power analysis** and sample size tools, so experiments launch with 80% power at the target minimum detectable effect",
-      "Cut required sample size by 35% on simulated product metrics by implementing **CUPED** variance reduction with pre-experiment covariates",
-      "Held the false positive rate at 5% across 10K simulated A/A tests while still allowing early stopping, by adding **sequential testing** with alpha spending",
-    ],
-    challenge:
-      "Peeking at an experiment early inflates false positives, and waiting for a fixed sample size wastes weeks. The platform has to let teams stop early while keeping the false positive rate where they think it is.",
-    architecture: {
-      nodes: [
-        { id: "design", label: "Power analysis + sample size", why: "An experiment that cannot detect its target effect should not launch." },
-        { id: "assign", label: "Assignment + logging (PostgreSQL)", why: "Randomization and exposure logs are the raw material for every test." },
-        { id: "cuped", label: "CUPED variance reduction", why: "Pre-experiment covariates explain noise that is not the treatment, cutting sample size by 35%." },
-        { id: "seq", label: "Sequential test with alpha spending", why: "Spending alpha across looks is what keeps false positives at 5% with early stopping." },
-        { id: "aa", label: "10K simulated A/A tests", why: "A/A tests are the proof: with no real effect, 5% of them should still look significant and no more." },
-        { id: "ui", label: "Streamlit dashboard", why: "Teams read results with confidence bands, not raw p-values." },
-      ],
-      edges: [
-        ["design", "assign"],
-        ["assign", "cuped"],
-        ["cuped", "seq"],
-        ["seq", "aa"],
-        ["seq", "ui"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Sequential testing instead of a no-peeking rule",
-        detail:
-          "People peek anyway. Alpha spending makes peeking safe, which is more honest than pretending it does not happen.",
-      },
-      {
-        title: "CUPED before bigger samples",
-        detail:
-          "Variance reduction with pre-experiment data costs nothing at runtime and cut required samples by 35%.",
-      },
-      {
-        title: "A/A simulations as the acceptance test",
-        detail:
-          "The platform is validated on 10K experiments with no real effect, where the only correct answer is 5% false positives.",
-      },
-    ],
-    metrics: [
-      { value: "80%", label: "power at the target minimum detectable effect" },
-      { value: "35%", label: "smaller required sample size with CUPED" },
-      { value: "5%", label: "false positive rate across 10K A/A tests" },
-    ],
-  },
-  {
     slug: "restaurant-demand-forecasting",
     name: "Restaurant Demand Forecasting",
     title: "Restaurant Demand Forecasting: Time-Series Sales Prediction",
     hook: "How much should each store prep for tomorrow?",
     lanes: ["datasci"],
+    flagshipOf: "datasci",
     status: "planned",
     year: "2026",
     stack: ["Python", "pandas", "LightGBM", "Prophet", "SHAP", "FastAPI", "React", "AWS"],
@@ -1433,70 +909,13 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "slaballoc",
-    name: "SlabAlloc",
-    title: "SlabAlloc: Multithreaded Memory Allocator",
-    hook: "Why does malloc slow down when 16 threads hit it at once?",
-    lanes: ["systems"],
-    status: "planned",
-    year: "2026",
-    stack: ["C++", "Linux", "pthreads", "perf", "Valgrind", "ThreadSanitizer", "gdb", "Google Benchmark"],
-    bullets: [
-      "Built a multithreaded **slab allocator** in **C++** with per-thread caches, running 2.3x faster than glibc malloc at 16 threads",
-      "Cut L1 cache misses by 38%, measured with **perf**, by laying out slabs so hot objects share cache lines",
-      "Caught 4 data races before release by running **ThreadSanitizer** and **Valgrind** in CI on every change",
-    ],
-    challenge:
-      "A single global heap lock serializes every thread. Per-thread caches fix that but introduce their own problems: memory stranded in idle threads, false sharing and races that only appear under load.",
-    architecture: {
-      nodes: [
-        { id: "threads", label: "16 threads", why: "The benchmark matches the contention level where glibc malloc slows down." },
-        { id: "tcache", label: "Per-thread caches", why: "Most allocations are served without any lock, which is where the 2.3x comes from." },
-        { id: "slabs", label: "Size-class slabs", why: "Fixed-size slots per class make allocation a pointer bump and free a push." },
-        { id: "layout", label: "Cache-line-aware layout", why: "Hot objects placed on shared cache lines cut L1 misses by 38%." },
-        { id: "central", label: "Central slab pool", why: "Idle threads return slabs here so memory is not stranded." },
-        { id: "os", label: "mmap from the OS", why: "Slabs come from the OS in large chunks, so system calls are rare." },
-        { id: "ci", label: "ThreadSanitizer + Valgrind in CI", why: "Four races were caught by tooling, not by users." },
-      ],
-      edges: [
-        ["threads", "tcache"],
-        ["tcache", "slabs"],
-        ["slabs", "layout"],
-        ["tcache", "central"],
-        ["central", "os"],
-        ["ci", "tcache"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Per-thread caches with a central pool",
-        detail:
-          "Thread-local caches remove the global lock from the fast path. A central pool keeps memory from being stranded when a thread goes idle.",
-      },
-      {
-        title: "Measure cache behavior with perf, not intuition",
-        detail:
-          "The slab layout was changed until perf showed L1 misses down 38%, which is how layout decisions should be made.",
-      },
-      {
-        title: "Sanitizers on every change",
-        detail:
-          "ThreadSanitizer and Valgrind run in CI because allocator races are impossible to find by reading code.",
-      },
-    ],
-    metrics: [
-      { value: "2.3x", label: "faster than glibc malloc at 16 threads" },
-      { value: "38%", label: "fewer L1 cache misses" },
-      { value: "4", label: "data races caught before release" },
-    ],
-  },
-  {
     slug: "lob-matching-engine",
     name: "LOB Matching Engine",
     title: "LOB Matching Engine: Low-Latency Order Book in C++",
     hook: "Two orders arrive at the same price a few nanoseconds apart. Who gets filled first?",
     lanes: ["quant", "systems"],
     flagshipOf: "quant",
+    featured: true,
     status: "planned",
     year: "2026",
     sim: "orderbook",
@@ -1610,72 +1029,12 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "options-pricing-engine",
-    name: "Options Pricing Engine",
-    title: "Options Pricing Engine: C++ Pricer with Python Bindings",
-    hook: "Three ways to price the same option. Do they agree?",
-    lanes: ["quant"],
-    status: "planned",
-    year: "2026",
-    stack: ["C++", "pybind11", "Python", "NumPy", "GoogleTest"],
-    bullets: [
-      "Implemented **Black-Scholes**, binomial tree and **Monte Carlo** pricers in **C++** with Python bindings through **pybind11**, computing all five Greeks",
-      "Converged the binomial price to Black-Scholes within $0.01 at 500 steps, verified across 1,000 randomized contracts",
-      "Priced with 1M Monte Carlo paths in under 0.5s and cut variance by 50% with **antithetic variates**",
-    ],
-    challenge:
-      "Three pricing methods should agree on the same contract, and when they do not, one of them has a bug. The engine has to be fast enough in C++ and convenient enough in Python for a researcher to actually use.",
-    architecture: {
-      nodes: [
-        { id: "py", label: "Python API (pybind11)", why: "Researchers call the pricers from NumPy without touching C++." },
-        { id: "bs", label: "Black-Scholes closed form", why: "The analytic price is the reference the other two methods are checked against." },
-        { id: "bin", label: "Binomial tree (500 steps)", why: "A lattice handles early exercise and converges to Black-Scholes within $0.01." },
-        { id: "mc", label: "Monte Carlo (1M paths)", why: "Simulation prices path-dependent payoffs the other methods cannot." },
-        { id: "anti", label: "Antithetic variates", why: "Pairing each path with its mirror halves the variance at no extra cost." },
-        { id: "greeks", label: "Five Greeks", why: "Delta, gamma, vega, theta and rho are computed in the same pass as the price." },
-        { id: "tests", label: "GoogleTest, 1,000 random contracts", why: "Agreement across methods on random contracts is the correctness proof." },
-      ],
-      edges: [
-        ["py", "bs"],
-        ["py", "bin"],
-        ["py", "mc"],
-        ["mc", "anti"],
-        ["bs", "greeks"],
-        ["bin", "tests"],
-        ["mc", "tests"],
-        ["bs", "tests"],
-      ],
-    },
-    decisions: [
-      {
-        title: "C++ core, Python surface",
-        detail:
-          "The hot loops live in C++ for speed and pybind11 exposes them, so a researcher gets both a fast pricer and a NumPy-friendly API.",
-      },
-      {
-        title: "Cross-check methods against each other",
-        detail:
-          "Binomial and Monte Carlo prices are tested against Black-Scholes on 1,000 random contracts, which catches bugs in any one method.",
-      },
-      {
-        title: "Antithetic variates before more paths",
-        detail:
-          "Halving variance is cheaper than doubling paths, and it keeps 1M-path pricing under half a second.",
-      },
-    ],
-    metrics: [
-      { value: "$0.01", label: "binomial convergence to Black-Scholes at 500 steps" },
-      { value: "<0.5s", label: "for 1M Monte Carlo paths" },
-      { value: "50%", label: "variance reduction with antithetic variates" },
-    ],
-  },
-  {
     slug: "carryover",
     name: "Carryover",
     title: "Carryover: Adaptive Life-Skill Coaching AI",
     hook: "How do you help someone get unstuck without making them depend on the help?",
     lanes: ["ai", "datasci"],
-    status: "in-progress",
+    status: "shipped",
     year: "2026",
     period: "Nov 2026",
     stack: ["Python", "pandas", "NumPy", "FastAPI", "[LLM provider]"],
@@ -1733,8 +1092,11 @@ export const projects: Project[] = [
     lanes: ["ai", "fullstack"],
     status: "shipped",
     year: "2026",
-    period: "Oct 2026",
-    links: [{ label: "GitHub", href: "https://github.com/mrudulaeluri29/aureon" }],
+    period: "Oct 2026, DevHacks 2026",
+    links: [
+      { label: "GitHub", href: "https://github.com/mrudulaeluri29/aureon" },
+      { label: "Live web app", href: "https://student-agents.onrender.com" },
+    ],
     stack: ["Python", "Cubbie Skill platform", "iMessage", "SunDevilCentral calendar feed", "ASU college pages", "Email and Canvas"],
     bullets: [
       "Built an **iMessage AI skill** on the Cubbie platform that aggregates listings from 8 campus sources into one ranked feed of 300+ opportunities for ASU students",
@@ -1785,55 +1147,6 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "student-agents",
-    name: "Student Agents",
-    title: "Student Agents: Personal Opportunity Agents for Students",
-    hook: "Every student gets an agent that finds free food, paid studies and scholarships, and shares them only with the friends they pick.",
-    lanes: ["ai", "fullstack"],
-    status: "shipped",
-    year: "2026",
-    period: "Oct 2026, DevHacks Track 2",
-    links: [{ label: "Live", href: "https://student-agents.onrender.com" }],
-    stack: ["[confirm from repo: backend]", "[confirm from repo: frontend]", "Email OTP sign-in", "Render"],
-    bullets: [
-      "Built Student Agents, the Freebie Radar team's web app where each student gets a personal agent that finds free food, paid studies, hidden internships and scholarships, live at student-agents.onrender.com [confirm your part of the build]",
-      "[Hard problem: describe the one difficult piece, for example sharing finds with chosen friends without exposing anyone's schedule]",
-      "Shipped for DevHacks 2026 Track 2 with .edu email sign-in and a six digit code [METRIC: users, finds or demo results]",
-    ],
-    challenge:
-      "Finds are only useful if friends hear about them, but nobody wants their schedule visible. The app has to let each student's agent share finds with chosen friends while keeping everything else private. [Confirm the details of what you built.]",
-    architecture: {
-      nodes: [
-        { id: "signin", label: ".edu email sign-in (6 digit code)", why: "Limiting sign-in to school email keeps the agent network to real students." },
-        { id: "agent", label: "Per-student agent", why: "Each student has their own agent, so finds are filtered to that student first." },
-        { id: "finds", label: "Finds: food, studies, internships, scholarships", why: "The same four categories as Freebie Radar, reused here." },
-        { id: "friends", label: "Friends you pick", why: "Sharing is opt-in per friend, which is what keeps schedules private." },
-        { id: "web", label: "Web app on Render", why: "A hosted web app made the demo testable by judges during voting. [confirm stack]" },
-      ],
-      edges: [
-        ["signin", "agent"],
-        ["agent", "finds"],
-        ["finds", "friends"],
-        ["agent", "web"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Friends, not feeds",
-        detail: "Finds go to people the student chooses rather than a public board, so sharing stays personal. [confirm]",
-      },
-      {
-        title: "School email as the gate",
-        detail: "A .edu code login is lighter than passwords and keeps the network to students. [confirm]",
-      },
-    ],
-    metrics: [
-      { value: "[METRIC]", label: "students or finds during the demo" },
-      { value: "4", label: "categories of finds" },
-      { value: "Track 2", label: "DevHacks 2026" },
-    ],
-  },
-  {
     slug: "linux-kernel-modules",
     name: "Linux Kernel Modules",
     title: "Linux Kernel Modules: Raw Block Access over ioctl and a Zombie Process Reaper",
@@ -1846,7 +1159,7 @@ export const projects: Project[] = [
       { label: "ioctl block module", href: "https://github.com/mrudulaeluri29/linux-kernel-ioctl-module" },
       { label: "Zombie process killer", href: "https://github.com/mrudulaeluri29/linux-zombie-process-killer" },
     ],
-    stack: ["C", "Linux kernel", "ioctl", "Character devices", "BIO block layer", "Kernel threads", "Semaphores and mutexes", "Make", "QEMU"],
+    stack: ["C", "Linux Kernel", "ioctl", "Character devices", "BIO block layer", "Kernel Threads", "Semaphores and mutexes", "Make", "QEMU"],
     bullets: [
       "Wrote two loadable **Linux kernel modules** in **C**: a character device that exposes raw block reads and writes on a USB drive to user space through **ioctl**, and a zombie process reaper built as a **producer-consumer** system of kernel threads",
       "Made arbitrary-size, arbitrary-offset user requests safe for the block layer by validating and copying each request into kernel memory, then splitting it into 512-byte **BIO** operations submitted synchronously while tracking the device offset across calls",
@@ -1895,101 +1208,35 @@ export const projects: Project[] = [
     ],
   },
   {
-    slug: "pairs-trading-research",
-    name: "Pairs Trading Research",
-    title: "Pairs Trading Research: Cointegration Study",
-    hook: "Two stocks have moved together for years. Can you trade the moments they drift apart?",
-    lanes: ["quant", "datasci"],
+    slug: "transformer-training-at-scale",
+    name: "Transformer Training at Scale",
+    title: "Transformer Training at Scale",
+    hook: "Training transformer models at scale. Full write-up coming soon.",
+    lanes: ["ml"],
     status: "planned",
     year: "2026",
-    stack: ["Python", "statsmodels", "pandas", "Event-Driven Backtester"],
-    bullets: [
-      "Screened 500 stock pairs with **Engle-Granger cointegration** tests and selected 15 stable pairs from in-sample data",
-      "Backtested a **z-score mean-reversion** strategy out of sample with realistic costs on the Event-Driven Backtester, reporting Sharpe of [X] and max drawdown of [X]%",
-      "Showed how the edge decays as transaction costs rise, in a written research report published on the portfolio",
-    ],
-    challenge:
-      "Pairs that look cointegrated in sample often fall apart out of sample. The study has to separate real mean reversion from luck, and report the result honestly even when it is weak.",
-    architecture: {
-      nodes: [
-        { id: "universe", label: "500 candidate pairs", why: "A wide screen is needed because most pairs fail the cointegration test." },
-        { id: "eg", label: "Engle-Granger tests", why: "A standard two-step test keeps the method simple and reproducible." },
-        { id: "select", label: "15 stable pairs (in sample)", why: "Selection happens only on in-sample data so the out-of-sample test is clean." },
-        { id: "signal", label: "Z-score mean-reversion signal", why: "Trading the spread's z-score is the simplest rule that captures drift and reversion." },
-        { id: "bt", label: "Event-Driven Backtester", why: "Costs, slippage and look-ahead protection come from the backtester built for this." },
-        { id: "report", label: "Research report", why: "The write-up shows how the edge decays with costs, which is the honest result." },
-      ],
-      edges: [
-        ["universe", "eg"],
-        ["eg", "select"],
-        ["select", "signal"],
-        ["signal", "bt"],
-        ["bt", "report"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Strict in-sample and out-of-sample split",
-        detail: "Pairs are chosen on one window and traded on the next, so the reported numbers are not fit to the data they are tested on.",
-      },
-      {
-        title: "Report the weak result if it is weak",
-        detail: "Quant interviewers trust honest research more than a suspiciously high Sharpe ratio.",
-      },
-    ],
-    metrics: [
-      { value: "500", label: "pairs screened with cointegration tests" },
-      { value: "15", label: "stable pairs selected in sample" },
-      { value: "[X]", label: "out-of-sample Sharpe ratio" },
-    ],
+    // Placeholder entry: the write-up, stack, numbers and diagram are still to come.
+    stack: [],
+    bullets: ["Write-up coming soon.", "Write-up coming soon.", "Write-up coming soon."],
+    challenge: "Write-up coming soon.",
+    architecture: { nodes: [], edges: [] },
+    decisions: [],
+    metrics: [],
   },
   {
-    slug: "fastboot",
-    name: "FastBoot",
-    title: "FastBoot: MicroVM Startup Latency Profiler",
-    hook: "A microVM should boot in the time it takes to blink. Where do the milliseconds go?",
-    lanes: ["systems"],
-    status: "planned",
+    slug: "rap-sheet",
+    name: "Rap Sheet",
+    title: "Rap Sheet",
+    hook: "Full write-up coming soon.",
+    lanes: ["ai", "fullstack", "datasci"],
+    status: "shipped",
     year: "2026",
-    stack: ["C++", "Linux KVM API", "eBPF", "perf", "userfaultfd", "mmap", "CMake", "Google Benchmark"],
-    bullets: [
-      "Built a microVM startup profiler in **C++** on the **Linux KVM API** with **eBPF** and perf, breaking cold start into per-phase latency",
-      "Cut cold start from 820ms to 140ms by restoring from snapshots with lazy paging through **userfaultfd** and mmap",
-      "Held p99 startup under 180ms at 64 concurrent VMs, benchmarked with Google Benchmark",
-    ],
-    challenge:
-      "A cold start spends its time in places nobody measures: kernel boot, device setup, page faults. The profiler has to attribute every millisecond to a phase, then remove the biggest one.",
-    architecture: {
-      nodes: [
-        { id: "kvm", label: "KVM API harness", why: "Driving KVM directly exposes every phase of VM creation to timing." },
-        { id: "ebpf", label: "eBPF and perf probes", why: "Probes attribute time to phases without changing the VM's code path." },
-        { id: "phases", label: "Per-phase latency breakdown", why: "You cannot cut what you cannot see, so attribution comes first." },
-        { id: "snap", label: "Snapshot restore", why: "Restoring memory state skips kernel boot, the largest phase." },
-        { id: "uffd", label: "Lazy paging via userfaultfd", why: "Pages load on first touch, so restore cost scales with what the VM uses." },
-        { id: "bench", label: "Google Benchmark at 64 VMs", why: "Tail latency under concurrency is the number that matters for a fleet." },
-      ],
-      edges: [
-        ["kvm", "ebpf"],
-        ["ebpf", "phases"],
-        ["phases", "snap"],
-        ["snap", "uffd"],
-        ["uffd", "bench"],
-      ],
-    },
-    decisions: [
-      {
-        title: "Measure phases before optimizing",
-        detail: "Attribution with eBPF and perf points at kernel boot as the dominant phase, which is what justifies snapshots.",
-      },
-      {
-        title: "Lazy paging over full restore",
-        detail: "userfaultfd loads only touched pages, trading a few page faults for a much faster start.",
-      },
-    ],
-    metrics: [
-      { value: "820ms to 140ms", label: "cold start with snapshot restore" },
-      { value: "<180ms", label: "p99 startup at 64 concurrent VMs" },
-      { value: "64", label: "concurrent VMs benchmarked" },
-    ],
+    // Placeholder entry: the write-up, stack, numbers and diagram are still to come.
+    stack: [],
+    bullets: ["Write-up coming soon.", "Write-up coming soon.", "Write-up coming soon."],
+    challenge: "Write-up coming soon.",
+    architecture: { nodes: [], edges: [] },
+    decisions: [],
+    metrics: [],
   },
 ];

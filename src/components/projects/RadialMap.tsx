@@ -32,7 +32,7 @@ export function RadialMap() {
       <g
         role="button"
         tabIndex={0}
-        aria-label={`${visibleProjects.length} projects. Show all lanes.`}
+        aria-label={`${visibleProjects.length} projects. Show the top projects.`}
         onClick={() => focusLane("all")}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {

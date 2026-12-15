@@ -80,7 +80,6 @@ for (const p of projects) {
   p.decisions.forEach((d) => scan(`${p.name} decision "${d.title}"`, d.detail));
   p.architecture.nodes.forEach((n) => scan(`${p.name} node "${n.label}"`, n.why));
   p.metrics.forEach((m) => scan(`${p.name} metric "${m.value}"`, m.label));
-  if (p.featured && p.status !== "shipped") problems.push(`${p.name}: featured but not shipped`);
   for (const l of p.lanes) if (!laneById[l]) problems.push(`${p.name}: unknown lane ${l}`);
   if (p.flagshipOf && laneById[p.flagshipOf].flagship !== p.slug) problems.push(`${p.name}: flagshipOf does not match lanes.ts`);
 }
@@ -103,6 +102,6 @@ line(`\nContent checks (${problems.length} issue${problems.length === 1 ? "" : "
 for (const p of problems) line(`  ! ${p}`);
 if (problems.length === 0) line("  ok");
 
-line(`\nFeatured on the default view: ${projects.filter((p) => p.featured && p.status === "shipped").map((p) => p.name).join(", ")}`);
+line(`\nTop projects: ${projects.filter((p) => p.featured).map((p) => `${p.name}${p.status === "shipped" ? "" : " (NOT SHIPPED)"}`).join(", ")}`);
 line(`Site URL: ${site.url}${process.env.NEXT_PUBLIC_SITE_URL ? "" : "  (default; set NEXT_PUBLIC_SITE_URL before deploying)"}`);
 line("");

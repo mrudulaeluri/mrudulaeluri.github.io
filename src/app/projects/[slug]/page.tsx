@@ -4,7 +4,7 @@ import { Suspense, ViewTransition } from "react";
 import { notFound } from "next/navigation";
 import { laneById } from "@/data/lanes";
 import { site } from "@/data/site";
-import { getProject, hasCodeLinks, stripBold, visibleProjects } from "@/lib/projects";
+import { getProject, hasCodeLinks, isFlagship, stripBold, visibleProjects } from "@/lib/projects";
 import { Bullet, LaneChip, StatusBadge } from "@/components/ui/Badges";
 import { ArchitectureDiagram } from "@/components/case-study/ArchitectureDiagram";
 import { ProjectNav } from "@/components/case-study/ProjectNav";
@@ -50,6 +50,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
   if (!p) notFound();
   const primary = p.flagshipOf ?? p.lanes[0];
   const note = statusNote[p.status];
+  // An entry with no diagram yet is a placeholder: its write-up has not been added.
+  const stub = p.architecture.nodes.length === 0;
 
   return (
     <article className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12" data-lane={primary}>
@@ -65,13 +67,17 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
           ))}
           <StatusBadge status={p.status} />
           <span className="font-mono text-xs text-muted">{p.period ?? p.year}</span>
-          {p.flagshipOf && <span className="font-mono text-xs text-muted">flagship · {laneById[p.flagshipOf].short}</span>}
+          {p.lanes.some((l) => isFlagship(p, l)) && (
+            <span className="font-mono text-xs text-muted">
+              flagship · {p.lanes.filter((l) => isFlagship(p, l)).map((l) => laneById[l].short).join(", ")}
+            </span>
+          )}
         </div>
         <p className="mt-5 font-mono text-sm text-muted">{p.title}</p>
         <ViewTransition name={`project-${p.slug}`}>
           <h1 className="display mt-3 max-w-3xl text-4xl sm:text-5xl lg:text-[3.4rem]">{p.hook}</h1>
         </ViewTransition>
-        {note && <p className="mt-5 max-w-2xl rounded-lg border border-dashed border-line px-4 py-2.5 text-sm text-muted">{note}</p>}
+        {note && !stub && <p className="mt-5 max-w-2xl rounded-lg border border-dashed border-line px-4 py-2.5 text-sm text-muted">{note}</p>}
       </header>
 
       {p.sim && (
@@ -82,6 +88,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         </div>
       )}
 
+      {stub ? (
+        <p className="mt-12 max-w-2xl rounded-lg border border-dashed border-line px-4 py-3 text-base text-muted">
+          The write-up for this project is on its way.
+        </p>
+      ) : (
       <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_280px]">
         <div className="min-w-0 space-y-14">
           <section aria-labelledby="challenge">
@@ -178,13 +189,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
                 <li key={l} data-lane={l} className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full" style={{ background: "var(--lane)" }} aria-hidden="true" />
                   {laneById[l].name}
-                  {p.flagshipOf === l && <span className="font-mono text-[10px] text-muted">flagship</span>}
+                  {isFlagship(p, l) && <span className="font-mono text-[10px] text-muted">flagship</span>}
                 </li>
               ))}
             </ul>
           </div>
         </aside>
       </div>
+      )}
 
       <ProjectNav p={p} />
     </article>

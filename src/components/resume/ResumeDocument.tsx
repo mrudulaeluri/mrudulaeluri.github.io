@@ -116,7 +116,7 @@ export function ResumeDocument({ label = "resume · HTML version of the PDF", ch
       <Heading>Projects</Heading>
       <div className="space-y-3">
         {resume.projects.map((x) => (
-          <Entry key={x.title} title={x.title} dates={x.dates} bullets={x.bullets} stack={x.stack} href={`/projects/${x.slug}`} />
+          <Entry key={x.title} title={x.title} dates={x.dates} bullets={x.bullets} stack={x.stack} href={"slug" in x && x.slug ? `/projects/${x.slug}` : undefined} />
         ))}
       </div>
 

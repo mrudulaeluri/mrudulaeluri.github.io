@@ -18,9 +18,12 @@ export function Section({
   children,
   className = "",
   headerExtra,
+  introClassName = "",
 }: {
   id: string;
   intro?: ReactNode;
+  /** Extra classes for the intro line, for a section that only shows it at some widths. */
+  introClassName?: string;
   children: ReactNode;
   className?: string;
   headerExtra?: ReactNode;
@@ -54,7 +57,7 @@ export function Section({
             transition={{ duration: 0.7, ease: [0.25, 1, 0.5, 1] }}
             aria-hidden="true"
           />
-          {intro && <div className="mt-5 max-w-2xl text-base leading-relaxed text-muted">{intro}</div>}
+          {intro && <div className={`mt-5 max-w-2xl text-base leading-relaxed text-muted ${introClassName}`}>{intro}</div>}
         </header>
         {children}
       </div>

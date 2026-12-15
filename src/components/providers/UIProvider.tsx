@@ -45,6 +45,10 @@ interface UIState {
   setSkillFilter: (s: string | null) => void;
   /** Sets the skill filter and scrolls to the Project Lab. */
   focusSkill: (s: string) => void;
+  /** The role Experience was last asked to open. `tick` changes on every request. */
+  roleRequest: { id: string; tick: number } | null;
+  /** Opens a role in the Experience explorer and scrolls to it. */
+  focusRole: (id: string) => void;
   /** Skill being hovered or focused in the Skills section. */
   skillHighlight: string | null;
   setSkillHighlight: (s: string | null) => void;
@@ -85,6 +89,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
   const [lane, setLaneState] = useState<LaneFilter>("all");
   const [skillFilter, setSkillFilterState] = useState<string | null>(null);
   const [skillHighlight, setSkillHighlight] = useState<string | null>(null);
+  const [roleRequest, setRoleRequest] = useState<{ id: string; tick: number } | null>(null);
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [celebrateTick, setCelebrateTick] = useState(0);
@@ -180,6 +185,14 @@ export function UIProvider({ children }: { children: ReactNode }) {
     scrollToProjects();
   }, []);
 
+  const focusRole = useCallback(
+    (id: string) => {
+      setRoleRequest((r) => ({ id, tick: (r?.tick ?? 0) + 1 }));
+      goToSection("experience");
+    },
+    [goToSection],
+  );
+
   const celebrate = useCallback(() => setCelebrateTick((n) => n + 1), []);
 
   const value = useMemo<UIState>(
@@ -202,6 +215,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
       skillFilter,
       setSkillFilter,
       focusSkill,
+      roleRequest,
+      focusRole,
       skillHighlight,
       setSkillHighlight,
       toast,
@@ -225,6 +240,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
       skillFilter,
       setSkillFilter,
       focusSkill,
+      roleRequest,
+      focusRole,
       skillHighlight,
       toast,
       toastMessage,

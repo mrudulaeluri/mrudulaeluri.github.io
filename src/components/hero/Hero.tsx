@@ -35,7 +35,7 @@ export function Hero() {
             Email
           </a>
         </div>
-        <p className="hero-hl hero-hl-shadow mt-7 w-fit font-mono text-sm text-muted" data-lane="cloud">
+        <p className="hero-hl hero-hl-shadow mt-7 w-fit font-mono text-sm text-muted" data-lane="ember">
           {site.location}
         </p>
       </div>

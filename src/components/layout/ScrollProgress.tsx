@@ -13,6 +13,7 @@ export function ScrollProgress() {
   const { recruiterMode } = useUI();
   const { activeSection, setActiveSection, spyLock } = useActiveSection();
   const barRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -96,8 +97,33 @@ export function ScrollProgress() {
 
   const lane = activeSection ? sectionById[activeSection]?.lane : undefined;
 
+  // The bar takes the color of the rule under the section's title. In Experience, Skills
+  // and Projects that rule follows the open folder, group or lane, so the bar is re-read
+  // whenever a lane marker inside the section changes, and when the theme flips.
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const section = activeSection ? document.getElementById(activeSection) : null;
+    if (!wrap) return;
+    if (!section) {
+      wrap.style.removeProperty("--lane");
+      return;
+    }
+    const read = () => {
+      const header = section.querySelector(":scope > div > header");
+      const color = header ? getComputedStyle(header).getPropertyValue("--lane").trim() : "";
+      if (color) wrap.style.setProperty("--lane", color);
+      else wrap.style.removeProperty("--lane");
+    };
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(section, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-lane"] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, [activeSection, pathname, recruiterMode]);
+
   return (
     <div
+      ref={wrapRef}
       aria-hidden="true"
       className="print-hidden pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px]"
       data-lane={lane ?? "accent"}

@@ -1,124 +1,202 @@
 "use client";
 
-import { laneById } from "@/data/lanes";
-import { featuredProjects, laneView, projectUsesSkill, projectsUsingSkill, skillByName, visibleProjects } from "@/lib/projects";
-import { useUI } from "@/components/providers/UIProvider";
+import { useRef, type KeyboardEvent } from "react";
+import { lanes, laneById } from "@/data/lanes";
+import type { Project } from "@/data/projects";
+import type { Skill } from "@/data/skills";
+import {
+  drawnAsBuilt,
+  featuredProjects,
+  isFlagship,
+  laneCounts,
+  projectUsesSkill,
+  projectsForLane,
+  projectsUsingSkill,
+  skillByName,
+} from "@/lib/projects";
+import { useUI, type LaneFilter } from "@/components/providers/UIProvider";
 import { Section } from "@/components/ui/Section";
-import dynamic from "next/dynamic";
-import { LaneTiles } from "./LaneTiles";
-import { RadialMap } from "./RadialMap";
+import { LeadCard, MidCard, SmallCard } from "./ProjectCard";
 
-const SystemsMap = dynamic(() => import("./SystemsMap").then((m) => m.SystemsMap), {
-  ssr: false,
-  loading: () => <div className="h-[480px] w-full xl:h-[540px]" aria-hidden="true" />,
-});
-import { FlagshipCard, ProjectCard } from "./ProjectCard";
+const tabs: { id: LaneFilter; label: string; count?: number }[] = [
+  { id: "all", label: "Top projects" },
+  ...lanes.map((l) => ({ id: l.id as LaneFilter, label: l.short, count: laneCounts[l.id] })),
+];
+
+const built = drawnAsBuilt;
+const projectsWord = (n: number) => `${n} ${n === 1 ? "project" : "projects"}`;
 
 /**
- * The project grid. Filter changes run inside a native View Transition (see
- * UIProvider), so cards morph between layouts without per-card animation code.
+ * Projects. It opens on the top projects, and the pill tabs switch to one lane at a time:
+ * the lane's lead project across the full row, then everything else in it on a shelf.
+ * Arriving from Skills replaces the view with the projects that use that skill.
  */
 export function ProjectLab() {
   const { lane, setLane, skillFilter, setSkillFilter, skillHighlight } = useUI();
-  const featured = featuredProjects();
-  const featuredSlugs = new Set(featured.map((p) => p.slug));
-  const view = lane === "all" ? null : laneView(lane);
-  const laneInfo = lane === "all" ? null : laneById[lane];
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const skill = skillFilter ? skillByName(skillFilter) : undefined;
-  const skillProjects = skill ? projectsUsingSkill(skill) : [];
   const hi = skillHighlight ? skillByName(skillHighlight) : undefined;
-  const lit = (slug: string) => Boolean(hi && projectUsesSkill(visibleProjects.find((p) => p.slug === slug)!, hi));
+  const lit = (p: Project) => Boolean(hi && projectUsesSkill(p, hi));
+  const selected = skill ? -1 : tabs.findIndex((t) => t.id === lane);
+
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const at = tabRefs.current.findIndex((el) => el === document.activeElement);
+    if (at < 0) return;
+    const to =
+      e.key === "ArrowRight" ? (at + 1) % tabs.length
+      : e.key === "ArrowLeft" ? (at - 1 + tabs.length) % tabs.length
+      : e.key === "Home" ? 0
+      : e.key === "End" ? tabs.length - 1
+      : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    tabRefs.current[to]?.focus();
+  };
 
   return (
-    <Section id="projects" intro="Nine lanes, one flagship each. Pick a lane to see its flagship first, or browse everything.">
-      {/* The Systems Map: a canvas on tablets and up, a static radial SVG on phones. */}
-      <div className="mb-6 hidden md:block">
-        <SystemsMap />
-      </div>
-      <div className="mb-6 flex justify-center md:hidden">
-        <RadialMap />
-      </div>
-      <div className="mb-8">
-        <LaneTiles />
-      </div>
-
-      {skill && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-l-2 border-accent pl-4" style={{ viewTransitionName: "lab-head" }}>
-          <div>
-            <h3 className="font-heading text-lg font-bold">
-              Projects using <span className="text-accent">{skill.name}</span>
+    <Section id="projects">
+      <div className="pj-board" data-lane={skill || lane === "all" ? "accent" : lane}>
+        {skill && (
+          <div className="pj-filter">
+            <span className="pj-filter-from">From Skills</span>
+            <h3>
+              Projects using
+              <span className="pj-token">
+                {skill.name}
+                <button type="button" aria-label={`Clear the ${skill.name} filter`} onClick={() => setSkillFilter(null)}>
+                  ×
+                </button>
+              </span>
             </h3>
-            <p className="text-sm text-muted">
-              {skillProjects.length} {skillProjects.length === 1 ? "project" : "projects"}
-            </p>
+            <span className="pj-filter-count">{projectsWord(projectsUsingSkill(skill).length)}</span>
+            <button type="button" className="pj-filter-back" onClick={() => setSkillFilter(null)}>
+              Back to Top projects
+            </button>
           </div>
-          <button type="button" className="chip" onClick={() => setSkillFilter(null)}>
-            clear filter
-          </button>
-        </div>
-      )}
-      {laneInfo && !skill && (
-        <div
-          className="mb-5 flex flex-wrap items-center justify-between gap-3 border-l-2 pl-4"
-          data-lane={laneInfo.id}
-          style={{ borderColor: "var(--lane)", viewTransitionName: "lab-head" }}
-        >
-          <div>
-            <h3 className="font-heading text-lg font-bold">{laneInfo.name}</h3>
-            <p className="text-sm text-muted">{laneInfo.blurb}</p>
-          </div>
-          <button type="button" className="chip" onClick={() => setLane("all")}>
-            clear filter
-          </button>
-        </div>
-      )}
+        )}
 
-      {skill ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {skillProjects.map((p) => (
-            <ProjectCard key={p.slug} p={p} lit={lit(p.slug)} instance="grid" />
+        <div className={`pj-tabs ${skill ? "is-dim" : ""}`} role="tablist" aria-label="Projects by lane" onKeyDown={onKey}>
+          {tabs.map((t, i) => (
+            <button
+              key={t.id}
+              ref={(el) => {
+                tabRefs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`pj-tab-${t.id}`}
+              className="pj-tab"
+              data-lane={t.id === "all" ? "accent" : t.id}
+              aria-selected={i === selected}
+              aria-controls="pj-view"
+              tabIndex={i === Math.max(selected, 0) ? 0 : -1}
+              onClick={() => setLane(t.id)}
+            >
+              {t.id === "all" ? <span aria-hidden="true">★</span> : <i aria-hidden="true" />}
+              {t.label}
+              {t.count !== undefined && (
+                <small>
+                  {t.count}
+                  <span className="sr-only"> projects</span>
+                </small>
+              )}
+            </button>
           ))}
         </div>
-      ) : lane === "all" ? (
-        <>
-          <h3 className="section-label mb-3">featured · shipped</h3>
-          <div className="mb-10 grid gap-4 md:grid-cols-2">
-            {featured.map((p) =>
-              p.sim ? (
-                <div key={p.slug} className="md:col-span-2">
-                  <FlagshipCard p={p} lit={lit(p.slug)} instance="featured" />
-                </div>
-              ) : (
-                <ProjectCard key={p.slug} p={p} lit={lit(p.slug)} instance="featured" />
-              ),
-            )}
-          </div>
-          <h3 className="section-label mb-3">all projects · {visibleProjects.length}</h3>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleProjects.map((p) => (
-              <ProjectCard key={p.slug} p={p} vt={!featuredSlugs.has(p.slug)} lit={lit(p.slug)} instance="grid" />
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          {view?.flagship && (
-            <div className="mb-6">
-              <FlagshipCard p={view.flagship} lane={lane} lit={lit(view.flagship.slug)} instance="grid" />
-            </div>
-          )}
-          {view && view.supporting.length > 0 && (
-            <>
-              <h3 className="section-label mb-3">supporting · {view.supporting.length}</h3>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {view.supporting.map((p) => (
-                  <ProjectCard key={p.slug} p={p} lane={lane} lit={lit(p.slug)} instance="grid" />
-                ))}
-              </div>
-            </>
-          )}
-        </>
-      )}
+
+        <div
+          key={skill ? `skill:${skill.name}` : lane}
+          id="pj-view"
+          className="pj-view"
+          role="tabpanel"
+          aria-labelledby={skill ? undefined : `pj-tab-${lane}`}
+          aria-label={skill ? `Projects using ${skill.name}` : undefined}
+        >
+          {skill ? <SkillView skill={skill} lit={lit} /> : lane === "all" ? <TopView lit={lit} /> : <LaneView lane={lane} lit={lit} />}
+        </div>
+      </div>
     </Section>
+  );
+}
+
+type Lit = (p: Project) => boolean;
+
+/** The lead project on the left, the rest stacked beside it and, past three, in a row below. */
+function TopView({ lit }: { lit: Lit }) {
+  const [lead, ...others] = featuredProjects();
+  if (!lead) return null;
+  const side = others.slice(0, others.length <= 3 ? 3 : 2);
+  const below = others.slice(side.length);
+  return (
+    <>
+      <div className="pj-top">
+        <LeadCard p={lead} layout="stack" lit={lit(lead)} i={0} />
+        <div className="pj-side">
+          {side.map((p, i) => (
+            <MidCard key={p.slug} p={p} lit={lit(p)} i={i + 1} />
+          ))}
+        </div>
+      </div>
+      {below.length > 0 && (
+        <div className="pj-row">
+          {below.map((p, i) => (
+            <MidCard key={p.slug} p={p} lit={lit(p)} i={side.length + i + 1} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * One lane. A built project always leads: the lane's flagship if it is built, otherwise
+ * the first built project in the lane. A flagship that is still a plan stays on the shelf,
+ * dashed like every other plan. Built work comes before plans on the shelf.
+ */
+function LaneView({ lane, lit }: { lane: Exclude<LaneFilter, "all">; lit: Lit }) {
+  const all = projectsForLane(lane);
+  const flagship = all.find((p) => isFlagship(p, lane));
+  const lead = flagship && built(flagship) ? flagship : all.find(built);
+  const rest = all.filter((p) => p !== lead);
+  const shelf = [
+    ...rest.filter((p) => built(p) && p.featured),
+    ...rest.filter((p) => built(p) && !p.featured),
+    ...rest.filter((p) => !built(p)).sort((a, b) => Number(b === flagship) - Number(a === flagship)),
+  ];
+  return (
+    <>
+      <div className="pj-lanehead">
+        <h3>{laneById[lane].name}</h3>
+        <span>{projectsWord(all.length)}</span>
+      </div>
+      {lead && <LeadCard p={lead} lane={lane} layout="wide" flagship={lead === flagship} lit={lit(lead)} i={0} />}
+      {shelf.length > 0 && (
+        <div className="pj-shelf">
+          {shelf.map((p, i) =>
+            built(p) && p.featured ? (
+              <MidCard key={p.slug} p={p} lane={lane} lit={lit(p)} i={i + 1} />
+            ) : (
+              <SmallCard key={p.slug} p={p} lane={lane} flagship={p === flagship} lit={lit(p)} i={i + 1} />
+            ),
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Every project that uses the skill, built ones first, each with the skill marked in its stack. */
+function SkillView({ skill, lit }: { skill: Skill; lit: Lit }) {
+  const list = [...projectsUsingSkill(skill)].sort((a, b) => Number(built(b)) - Number(built(a)));
+  return (
+    <div className="pj-shelf pj-shelf-flush">
+      {list.map((p, i) =>
+        built(p) ? (
+          <MidCard key={p.slug} p={p} skill={skill} lit={lit(p)} i={i} />
+        ) : (
+          <SmallCard key={p.slug} p={p} skill={skill} lit={lit(p)} i={i} />
+        ),
+      )}
+    </div>
   );
 }

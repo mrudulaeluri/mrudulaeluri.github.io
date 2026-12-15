@@ -51,6 +51,10 @@ export interface Project {
   hook: string;
   /** First lane is the primary lane (where the project orbits on the map). */
   lanes: LaneId[];
+  /**
+   * The lane this project is the flagship of. A project that leads a second lane is named
+   * as that lane's flagship in lanes.ts only, so use isFlagship() to ask about a lane.
+   */
   flagshipOf?: LaneId;
   status: Status;
   year: string;
@@ -59,7 +63,7 @@ export interface Project {
   stack: string[];
   bullets: [string, string, string];
   tradeoff?: string;
-  /** Shown in the default "All" view. Only shipped projects may be featured. */
+  /** Shown in Top projects, in the order the projects are listed in projects.ts. */
   featured?: boolean;
   /** Public links. Only rendered for shipped projects without noPublicCode. */
   links?: ProjectLink[];

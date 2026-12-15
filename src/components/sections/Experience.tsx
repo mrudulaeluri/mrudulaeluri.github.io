@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { experience, type Role, type RoleCategory } from "@/data/experience";
 import { Section } from "@/components/ui/Section";
 import { WindowDots } from "@/components/ui/WindowDots";
 import { usePrefersReducedMotion } from "@/lib/hooks";
+import { useUI } from "@/components/providers/UIProvider";
 
 type Tab = "all" | RoleCategory;
 
@@ -147,6 +148,7 @@ function RoleDoc({ role }: { role: Role }) {
  */
 export function Experience() {
   const reduced = usePrefersReducedMotion();
+  const { roleRequest } = useUI();
   const [tab, setTab] = useState<Tab>("all");
   const [openId, setOpenId] = useState(experience[0].id);
   const [collapsed, setCollapsed] = useState<Partial<Record<RoleCategory, boolean>>>({});
@@ -156,6 +158,16 @@ export function Experience() {
   const windowRef = useRef<HTMLDivElement>(null);
   const treeRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
+
+  // Another section (a skill in Skills) asked for a role: open it, with its folder showing.
+  useEffect(() => {
+    const role = roleRequest && experience.find((r) => r.id === roleRequest.id);
+    if (!role) return;
+    setTab((t) => (t === "all" || t === role.category ? t : "all"));
+    setCollapsed((c) => ({ ...c, [role.category]: false }));
+    setOpenId(role.id);
+    setView("file");
+  }, [roleRequest]);
 
   const shown = folders.filter((f) => tab === "all" || f.id === tab);
   const rolesIn = (id: RoleCategory) => experience.filter((r) => r.category === id);
