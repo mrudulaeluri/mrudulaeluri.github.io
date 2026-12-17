@@ -135,6 +135,10 @@ export function ResumeDocument({ label = "resume · HTML version of the PDF", ch
               GitHub
             </a>
             <Sep />
+            <a href={c.portfolio} target="_blank" rel="noreferrer" data-print={shortUrl(c.portfolio)}>
+              Portfolio
+            </a>
+            <Sep />
             <span>{c.location}</span>
           </p>
           <p className="rs-tagline">{site.positioning}</p>

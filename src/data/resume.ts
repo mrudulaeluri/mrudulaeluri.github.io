@@ -10,6 +10,7 @@ export const resume = {
     email: "mrudulaeluri@gmail.com",
     linkedin: "https://www.linkedin.com/in/mrudulaeluri/",
     github: "https://github.com/mrudulaeluri",
+    portfolio: "https://mrudulaeluri.github.io",
     location: "Tempe, AZ (Open to relocate)",
   },
   education: [
