@@ -121,7 +121,28 @@
   --lane-quant: #0f766e;
 }
 
+/* Laptop screens. Windows display scaling (often 150%) leaves a 1080p laptop about 1280
+   CSS pixels wide, where the 1280px layout runs edge to edge and reads oversized. Between
+   1100px and 1600px the whole site is scaled down so it lays out as if about 1600px wide,
+   the same look as zooming the browser out. Phones, tablets and large monitors keep 1. */
+:root {
+  --zoom: 1;
+}
+
+@media screen and (min-width: 1100px) and (max-width: 1399.98px) {
+  :root {
+    --zoom: 0.8;
+  }
+}
+
+@media screen and (min-width: 1400px) and (max-width: 1599.98px) {
+  :root {
+    --zoom: 0.9;
+  }
+}
+
 html {
+  zoom: var(--zoom);
   scroll-behavior: smooth;
   scroll-padding-top: 88px;
 }
@@ -2301,7 +2322,7 @@ kbd {
 /* ---------- Hero ---------- */
 .hero-name {
   font-family: var(--font-heading);
-  font-size: clamp(3.5rem, 9vw, 7.5rem);
+  font-size: clamp(3.5rem, calc(9vw / var(--zoom)), 7.5rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 0.95;
@@ -2309,7 +2330,7 @@ kbd {
 
 .hero-line {
   font-family: var(--font-heading);
-  font-size: clamp(1.4rem, 2.6vw, 2.1rem);
+  font-size: clamp(1.4rem, calc(2.6vw / var(--zoom)), 2.1rem);
   font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1.25;
@@ -2611,8 +2632,9 @@ kbd {
   background: #15213a;
   top: 22%;
   bottom: -3.5rem;
-  left: calc(50% - 50vw);
-  right: calc(50% - 50vw);
+  /* Divided by the page zoom, since viewport units shrink with it. */
+  left: calc(50% - 50vw / var(--zoom));
+  right: calc(50% - 50vw / var(--zoom));
 }
 
 :root[data-theme="dark"] .hero-block {
@@ -2660,7 +2682,7 @@ kbd {
 
 @media (min-width: 64rem) {
   .hero-window {
-    width: min(100%, 31rem, 58vh);
+    width: min(100%, 31rem, calc(58vh / var(--zoom)));
     margin-right: 12px;
   }
 }
@@ -2818,7 +2840,7 @@ kbd {
    and a terminal line. Hard offset shadow in the section color. */
 .contact-headline {
   font-family: var(--font-heading);
-  font-size: clamp(2.6rem, 5.4vw, 4.4rem);
+  font-size: clamp(2.6rem, calc(5.4vw / var(--zoom)), 4.4rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 0.98;
@@ -3323,7 +3345,7 @@ main:has(#contact) + footer {
    The closing line, centered in the display face, quotation marks in the accent. */
 .footer-quote {
   font-family: var(--font-heading);
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-size: clamp(1.25rem, calc(2vw / var(--zoom)), 1.5rem);
   font-weight: 500;
   letter-spacing: -0.015em;
   line-height: 1.3;
@@ -3676,7 +3698,7 @@ main:has(#contact) + footer {
 
 .xp-doc-title {
   font-family: var(--font-heading);
-  font-size: clamp(1.9rem, 3.4vw, 2.75rem);
+  font-size: clamp(1.9rem, calc(3.4vw / var(--zoom)), 2.75rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -4782,7 +4804,7 @@ main:has(.cs) + footer {
 .cs-name {
   margin-top: 18px;
   font-family: var(--font-heading);
-  font-size: clamp(48px, 10vw, 96px);
+  font-size: clamp(48px, calc(10vw / var(--zoom)), 96px);
   font-weight: 800;
   line-height: 0.98;
   letter-spacing: -0.045em;
@@ -4792,7 +4814,7 @@ main:has(.cs) + footer {
 .cs-title {
   margin-top: 14px;
   font-family: var(--font-heading);
-  font-size: clamp(21px, 3.6vw, 32px);
+  font-size: clamp(21px, calc(3.6vw / var(--zoom)), 32px);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -4808,7 +4830,7 @@ main:has(.cs) + footer {
   --wl: #f87171;
   max-width: 800px;
   margin-top: 14px;
-  font-size: clamp(19px, 2.9vw, 26px);
+  font-size: clamp(19px, calc(2.9vw / var(--zoom)), 26px);
   line-height: 1.45;
   color: var(--fg);
 }
@@ -4830,7 +4852,7 @@ main:has(.cs) + footer {
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, var(--lane) 35%, transparent),
     0 4px 14px -4px color-mix(in oklab, var(--lane) 45%, transparent);
-  font-size: clamp(17px, 2.4vw, 21px);
+  font-size: clamp(17px, calc(2.4vw / var(--zoom)), 21px);
   line-height: 1.6;
   color: var(--lane);
 }
@@ -4900,7 +4922,7 @@ main:has(.cs) + footer {
 
 .cs-strip dt {
   font-family: var(--font-heading);
-  font-size: clamp(24px, 2.6vw, 30px);
+  font-size: clamp(24px, calc(2.6vw / var(--zoom)), 30px);
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -4980,7 +5002,7 @@ main:has(.cs) + footer {
 /* Sections */
 .cs-h2 {
   font-family: var(--font-heading);
-  font-size: clamp(26px, 4vw, 32px);
+  font-size: clamp(26px, calc(4vw / var(--zoom)), 32px);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.03em;
@@ -4988,13 +5010,13 @@ main:has(.cs) + footer {
 }
 
 .cs-h2-big {
-  font-size: clamp(30px, 4.6vw, 38px);
+  font-size: clamp(30px, calc(4.6vw / var(--zoom)), 38px);
 }
 
 /* The challenge is set like the question at the top of the page. */
 .cs-challenge {
   max-width: 860px;
-  font-size: clamp(17px, 2.2vw, 20px);
+  font-size: clamp(17px, calc(2.2vw / var(--zoom)), 20px);
   line-height: 1.6;
   color: var(--fg);
 }
@@ -5056,7 +5078,7 @@ p.cs-challenge + p.cs-challenge {
 .cs-lead {
   max-width: 820px;
   font-family: var(--font-heading);
-  font-size: clamp(20px, 3vw, 25px);
+  font-size: clamp(20px, calc(3vw / var(--zoom)), 25px);
   font-weight: 600;
   line-height: 1.45;
   letter-spacing: -0.015em;
@@ -5112,7 +5134,7 @@ p.cs-challenge + p.cs-challenge {
   padding: 10px 16px;
   border-radius: 10px;
   background: var(--cs-dark);
-  font-size: clamp(17px, 2.2vw, 20px);
+  font-size: clamp(17px, calc(2.2vw / var(--zoom)), 20px);
   line-height: 1.6;
   color: var(--cs-dark-fg);
 }
@@ -5200,7 +5222,7 @@ p.cs-challenge + p.cs-challenge {
 
 .cs-decision h3 + p {
   margin-top: 10px;
-  font-size: clamp(17px, 2.2vw, 20px);
+  font-size: clamp(17px, calc(2.2vw / var(--zoom)), 20px);
   line-height: 1.6;
   color: var(--fg);
 }
@@ -5228,7 +5250,7 @@ p.cs-challenge + p.cs-challenge {
   flex-direction: column;
   gap: 16px;
   max-width: 860px;
-  font-size: clamp(17px, 2.2vw, 20px);
+  font-size: clamp(17px, calc(2.2vw / var(--zoom)), 20px);
   line-height: 1.6;
   color: var(--fg);
 }
@@ -5500,7 +5522,7 @@ p.cs-challenge + p.cs-challenge {
 
 .cs-np-name {
   font-family: var(--font-heading);
-  font-size: clamp(22px, 3vw, 28px);
+  font-size: clamp(22px, calc(3vw / var(--zoom)), 28px);
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--fg-strong);

@@ -23,7 +23,9 @@ export function HeatmapHover({ weeks, width, height, children }: { weeks: [strin
       setTip(null);
       return;
     }
-    setTip({ x: e.clientX - r.left, y: e.clientY - r.top, text: `${day[0]}: ${day[1]} contribution${day[1] === 1 ? "" : "s"}` });
+    // Tooltip offsets in the element's own CSS pixels, which differ from screen pixels when the page is zoomed.
+    const scale = r.width / (e.currentTarget.offsetWidth || r.width) || 1;
+    setTip({ x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale, text: `${day[0]}: ${day[1]} contribution${day[1] === 1 ? "" : "s"}` });
   };
 
   return (

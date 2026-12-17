@@ -131,7 +131,10 @@ export function SimCanvas({
   const clickable = interactive && Boolean(sim.click);
   const point = (e: ReactPointerEvent<HTMLCanvasElement> | ReactMouseEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom] as const;
+    // The page may be scaled with CSS zoom on laptop screens: pointer offsets come in screen
+    // pixels, so convert them to the canvas's own CSS pixels first.
+    const scale = r.width / (e.currentTarget.offsetWidth || r.width) || 1;
+    return [(e.clientX - r.left) / scale / zoom, (e.clientY - r.top) / scale / zoom] as const;
   };
   const onMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const ev = env();

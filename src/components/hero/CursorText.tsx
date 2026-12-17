@@ -367,7 +367,8 @@ export function CursorText({
     const overlay = spotRef.current;
     if (!overlay) return;
     const pos = new Float32Array(letters.length * 2);
-    const box = { left: 0, top: 0, width: 0, height: 0 };
+    // scale: screen pixels per CSS pixel of the host, below 1 when the page is zoomed out.
+    const box = { left: 0, top: 0, width: 0, height: 0, scale: 1 };
     const cur = { x: 0, y: 0, r: 0 };
     const target = { x: 0, y: 0, r: 0 };
     let lane = -1;
@@ -402,6 +403,7 @@ export function CursorText({
         box.top = r.top + window.scrollY;
         box.width = r.width;
         box.height = r.height;
+        box.scale = r.width / (host.offsetWidth || r.width) || 1;
         letters.forEach((el, i) => {
           const lr = el.getBoundingClientRect();
           pos[i * 2] = lr.left + lr.width / 2 + window.scrollX;
@@ -416,11 +418,11 @@ export function CursorText({
         if (near) {
           // Grow from the cursor rather than sliding in from the last position.
           if (cur.r < 1) {
-            cur.x = lx;
-            cur.y = ly;
+            cur.x = lx / box.scale;
+            cur.y = ly / box.scale;
           }
-          target.x = lx;
-          target.y = ly;
+          target.x = lx / box.scale;
+          target.y = ly / box.scale;
           // The circle takes the hue of the nearest letter, so it cycles through the lanes as it moves.
           let best = 0;
           let bestD = Infinity;

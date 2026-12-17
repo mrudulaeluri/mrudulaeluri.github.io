@@ -416,8 +416,10 @@ export function SystemsMap() {
 
   const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    // Screen pixels to the canvas's own CSS pixels, in case the page is scaled with CSS zoom.
+    const scale = rect.width / (e.currentTarget.offsetWidth || rect.width) || 1;
+    const x = (e.clientX - rect.left) / scale;
+    const y = (e.clientY - rect.top) / scale;
     const lane = hitTest(x, y);
     if (lane !== hoverRef.current) {
       hoverRef.current = lane;
@@ -434,7 +436,8 @@ export function SystemsMap() {
 
   const onClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const lane = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+    const scale = rect.width / (e.currentTarget.offsetWidth || rect.width) || 1;
+    const lane = hitTest((e.clientX - rect.left) / scale, (e.clientY - rect.top) / scale);
     if (lane) focusLane(lane);
   };
 
