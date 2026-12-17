@@ -10,7 +10,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const USER = "mrudulaeluri29";
+const USER = "mrudulaeluri";
 const OUT = path.resolve("src/data/generated/github.json");
 const query = `query($login: String!) { user(login: $login) { contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } } } } }`;
 

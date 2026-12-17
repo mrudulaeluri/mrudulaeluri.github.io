@@ -1302,7 +1302,7 @@ export const projects: Project[] = [
     role: "Team of 4, for CSE 412 Database Management at ASU. I led the team and owned the schema, triggers, ledger, architecture and testing.",
     sim: "hashchain",
     links: [
-      { label: "GitHub", href: "https://github.com/mrudulaeluri29/skillledger" },
+      { label: "GitHub", href: "https://github.com/mrudulaeluri/skillledger" },
       { label: "Demo video", href: "https://youtu.be/unPxHn7n2Qs" },
     ],
     stack: [
@@ -1798,7 +1798,7 @@ export const projects: Project[] = [
     period: "ASU capstone",
     role: "Team of 5, built for our ASU computer science capstone project. I built the backend foundation, authentication and security, care plans, patient documents and privacy consent, and the records and therapy progress features, then led a security and performance hardening pass across the whole app.",
     sim: "accessmatrix",
-    links: [{ label: "GitHub", href: "https://github.com/mrudulaeluri29/PatientConnect360" }],
+    links: [{ label: "GitHub", href: "https://github.com/mrudulaeluri/PatientConnect360" }],
     stack: [
       "TypeScript",
       "JavaScript",
@@ -2464,8 +2464,8 @@ export const projects: Project[] = [
     status: "shipped",
     year: "2026",
     links: [
-      { label: "Block I/O module (GitHub)", href: "https://github.com/mrudulaeluri29/linux-kernel-ioctl-module" },
-      { label: "Zombie reaper (GitHub)", href: "https://github.com/mrudulaeluri29/linux-zombie-process-killer" },
+      { label: "Block I/O module (GitHub)", href: "https://github.com/mrudulaeluri/linux-kernel-ioctl-module" },
+      { label: "Zombie reaper (GitHub)", href: "https://github.com/mrudulaeluri/linux-zombie-process-killer" },
     ],
     role: "Individual work for CSE 330 Operating Systems at ASU: a block-device driver controlled through ioctl, and a zombie process reaper built on kernel threads. I later hardened both, then tested and measured them inside a KASAN, lockdep and kmemleak kernel booted under KVM in GitHub Actions.",
     stack: [

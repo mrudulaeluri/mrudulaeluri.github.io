@@ -9,7 +9,7 @@ export const resume = {
     phone: "(480) 919-3086",
     email: "mrudulaeluri@gmail.com",
     linkedin: "https://www.linkedin.com/in/mrudulaeluri/",
-    github: "https://github.com/mrudulaeluri29",
+    github: "https://github.com/mrudulaeluri",
     location: "Tempe, AZ (Open to relocate)",
   },
   education: [

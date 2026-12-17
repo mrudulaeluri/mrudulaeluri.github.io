@@ -8,8 +8,8 @@ export const site = {
   location: "Tempe, AZ. Open to relocate.",
   email: "mrudulaeluri@gmail.com",
   phone: "(480) 919-3086",
-  github: "https://github.com/mrudulaeluri29",
-  githubHandle: "mrudulaeluri29",
+  github: "https://github.com/mrudulaeluri",
+  githubHandle: "mrudulaeluri",
   linkedin: "https://www.linkedin.com/in/mrudula-eluri-3a8500250",
   resume: "/resume.pdf",
   /** The name the resume is saved under when it is downloaded. */
