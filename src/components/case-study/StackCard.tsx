@@ -1,22 +1,30 @@
 import type { Project } from "@/data/projects";
 import { groupedStack } from "@/lib/projects";
-import { TechIcon } from "@/components/ui/TechIcon";
-import { iconKeyFor } from "@/components/ui/IconSprite";
 
-/** The stack grouped into Languages, Frameworks, Data and Infrastructure, with logos. */
+/**
+ * The stack. Grouped into Languages, Frameworks, Data and Infrastructure from
+ * the tech catalog, unless the project brings its own groups.
+ */
 export function StackCard({ p }: { p: Project }) {
-  const groups = groupedStack(p);
+  const groups = p.stackGroups
+    ? p.stackGroups.map((g) => ({
+        category: g.title,
+        items: g.items.map((label) => ({ label })),
+      }))
+    : groupedStack(p);
   return (
-    <div className="card card-static p-5">
-      <h2 className="text-lg font-bold">Stack</h2>
-      <div className="mt-4 space-y-4">
+    <div className="cs-card cs-side">
+      <h2 className="cs-side-h cs-side-h-big">
+        <span className="cs-marker">{p.paper ? "Systems covered" : "Stack"}</span>
+      </h2>
+      <div className="cs-side-body">
+        {groups.length === 0 && <p className="cs-ph">Stack coming soon.</p>}
         {groups.map((g) => (
           <div key={g.category}>
-            <h3 className="section-label mb-2">{g.category}</h3>
-            <ul className="flex flex-wrap gap-1.5">
+            <h3 className="cs-kicker">{g.category}</h3>
+            <ul className="cs-chips">
               {g.items.map((it) => (
-                <li key={it.label} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1 font-mono text-xs">
-                  <TechIcon iconKey={iconKeyFor(it.tech)} label={it.label} size={13} />
+                <li key={it.label} className="cs-chip">
                   {it.label}
                 </li>
               ))}

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
-import { laneById, type LaneId } from "@/data/lanes";
+import { laneById, projectToneColor, type LaneId } from "@/data/lanes";
 import { site } from "@/data/site";
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -26,15 +26,17 @@ export async function renderOg({
   kicker,
   title,
   lanes,
-  footer,
+  footer, projectColors,
 }: {
   kicker: string;
   title: string;
   lanes: LaneId[];
   footer: string;
+  /** Use the colors lanes take in the Projects section. */
+  projectColors?: boolean;
 }) {
   const fonts = await ogFonts();
-  const colors = lanes.map((l) => laneById[l].dark);
+  const colors = lanes.map((l) => (projectColors ? projectToneColor(l, "dark") : laneById[l].dark));
   const accent = colors[0] ?? "#22d3ee";
   return new ImageResponse(
     (

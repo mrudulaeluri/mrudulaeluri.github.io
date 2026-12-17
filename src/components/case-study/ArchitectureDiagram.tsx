@@ -1,17 +1,17 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Architecture } from "@/data/types";
-import type { LaneId } from "@/data/lanes";
+import type { Tone } from "@/data/lanes";
 import { useSize } from "@/lib/hooks";
 
-const NODE_W = 150;
-const NODE_H = 46;
+const NODE_W = 172;
+const NODE_H = 56;
 const COL_GAP = 52;
 const ROW_GAP = 18;
 const PAD = 12;
 
-function wrap(text: string, max = 20): string[] {
+function wrap(text: string, max = 18): string[] {
   const words = text.split(" ");
   const lines: string[] = [];
   let cur = "";
@@ -33,7 +33,7 @@ function wrap(text: string, max = 20): string[] {
  * stays legible on a phone. Hovering or focusing a component shows the reason
  * for that choice.
  */
-export function ArchitectureDiagram({ arch, lane }: { arch: Architecture; lane: LaneId }) {
+export function ArchitectureDiagram({ arch, lane }: { arch: Architecture; lane: Tone }) {
   const [active, setActive] = useState<string | null>(null);
   const uid = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -91,6 +91,18 @@ export function ArchitectureDiagram({ arch, lane }: { arch: Architecture; lane: 
     return { pos, width, height };
   }, [layers, vertical, horizontalWidth]);
 
+  const svgRef = useRef<SVGSVGElement>(null);
+  // On touch, a tap anywhere outside the diagram clears the selection.
+  useEffect(() => {
+    if (!active) return;
+    const clear = (e: PointerEvent) => {
+      if (svgRef.current && !svgRef.current.contains(e.target as Node)) setActive(null);
+    };
+    document.addEventListener("pointerdown", clear);
+    return () => document.removeEventListener("pointerdown", clear);
+  }, [active]);
+  const fade = (visible: boolean) => ({ opacity: visible ? 1 : 0.16, transition: "opacity 160ms ease-out" });
+
   const activeNode = arch.nodes.find((n) => n.id === active);
   const connected = new Set<string>();
   if (active) {
@@ -133,18 +145,19 @@ export function ArchitectureDiagram({ arch, lane }: { arch: Architecture; lane: 
 
   return (
     <div data-lane={lane} ref={wrapRef}>
-      <div className="rounded-[var(--radius-card)] border border-line bg-surface p-2">
+      <div className="cs-canvas cs-arch">
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${layout.width} ${layout.height}`}
           width="100%"
           style={{ maxWidth: layout.width }}
           className="mx-auto block h-auto"
           role="group"
-          aria-label="Architecture diagram. Hover or focus a component to see why it was chosen."
+          aria-label="Architecture diagram. Hover or tap a component to see why it is there."
         >
           <defs>
             <marker id={`${uid}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--line-strong)" />
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--fg)" />
             </marker>
             <marker id={`${uid}-arrow-hot`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--lane)" />
@@ -153,17 +166,15 @@ export function ArchitectureDiagram({ arch, lane }: { arch: Architecture; lane: 
           {arch.edges.map(([a, b], i) => {
             if (!layout.pos.get(a) || !layout.pos.get(b)) return null;
             const hot = active !== null && (a === active || b === active);
-            const dim = active !== null && !hot;
             return (
               <path
                 key={i}
                 d={edgePath(a, b)}
                 fill="none"
-                stroke={hot ? "var(--lane)" : "var(--line-strong)"}
-                strokeWidth={hot ? 2 : 1.25}
-                opacity={dim ? 0.25 : 1}
+                stroke={hot ? "var(--lane)" : "var(--fg)"}
+                strokeWidth={1.6}
                 markerEnd={`url(#${uid}-arrow${hot ? "-hot" : ""})`}
-                style={{ transition: "opacity 160ms, stroke 160ms" }}
+                style={fade(active === null || hot)}
               />
             );
           })}
@@ -171,7 +182,7 @@ export function ArchitectureDiagram({ arch, lane }: { arch: Architecture; lane: 
             const p = layout.pos.get(n.id)!;
             const lines = wrap(n.label);
             const isActive = n.id === active;
-            const dim = active !== null && !isActive && !connected.has(n.id);
+            const visible = active === null || isActive || connected.has(n.id);
             return (
               <g
                 key={n.id}
@@ -179,31 +190,32 @@ export function ArchitectureDiagram({ arch, lane }: { arch: Architecture; lane: 
                 tabIndex={0}
                 role="button"
                 aria-label={`${n.label}. ${n.why}`}
-                onMouseEnter={() => setActive(n.id)}
-                onMouseLeave={() => setActive(null)}
+                aria-pressed={isActive}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setActive(n.id)}
+                onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+                onClick={() => setActive((cur) => (cur === n.id ? null : n.id))}
                 onFocus={() => setActive(n.id)}
                 onBlur={() => setActive(null)}
-                className="arch-node cursor-default outline-none"
-                opacity={dim ? 0.4 : 1}
-                style={{ transition: "opacity 160ms" }}
+                className="cs-arch-node"
+                style={fade(visible)}
               >
                 <rect
                   width={NODE_W}
                   height={NODE_H}
-                  rx={8}
+                  rx={14}
                   fill="var(--bg-elev)"
-                  stroke={isActive ? "var(--lane)" : "var(--line-strong)"}
-                  strokeWidth={isActive ? 2 : 1.25}
+                  stroke={isActive ? "var(--lane)" : "var(--fg)"}
+                  strokeWidth={isActive ? 2.6 : 1.5}
                 />
-                <rect x={0} y={0} width={4} height={NODE_H} rx={2} fill="var(--lane)" />
                 {lines.map((l, i) => (
                   <text
                     key={i}
                     x={14}
-                    y={lines.length === 1 ? NODE_H / 2 + 4 : 19 + i * 15}
-                    fontFamily="var(--font-mono)"
-                    fontSize={11}
-                    fill="var(--fg)"
+                    y={NODE_H / 2 + 5 - ((lines.length - 1) * 17) / 2 + i * 17}
+                    fontFamily="var(--font-heading)"
+                    fontSize={15}
+                    fontWeight={700}
+                    fill="var(--fg-strong)"
                   >
                     {l}
                   </text>
@@ -213,15 +225,17 @@ export function ArchitectureDiagram({ arch, lane }: { arch: Architecture; lane: 
           })}
         </svg>
       </div>
-      <div className="mt-3 min-h-[3.25rem] rounded-lg border border-dashed border-line px-4 py-2.5 text-sm" aria-live="polite">
-        {activeNode ? (
-          <p>
-            <span className="font-mono text-xs text-muted">{activeNode.label}: </span>
-            <span>{activeNode.why}</span>
-          </p>
-        ) : (
-          <p className="text-muted">Hover or focus a component to see the one-line reason it is there.</p>
-        )}
+      <div className="cs-why cs-why-arch" aria-live="polite">
+        <span className="cs-why-mark" aria-hidden="true" />
+        <p key={active ?? "rest"} className="cs-why-text">
+          {activeNode ? (
+            <>
+              <b className="cs-why-name">{activeNode.label}.</b> {activeNode.why}
+            </>
+          ) : (
+            <span className="cs-why-rest">Hover or tap a component to see the reason it is there.</span>
+          )}
+        </p>
       </div>
     </div>
   );

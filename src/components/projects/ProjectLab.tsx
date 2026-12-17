@@ -1,14 +1,12 @@
 "use client";
 
 import { useRef, type KeyboardEvent } from "react";
-import { lanes, laneById } from "@/data/lanes";
+import { lanes, laneById, type LaneId, type Tone } from "@/data/lanes";
 import type { Project } from "@/data/projects";
 import type { Skill } from "@/data/skills";
 import {
-  drawnAsBuilt,
   featuredProjects,
   isFlagship,
-  laneCounts,
   projectUsesSkill,
   projectsForLane,
   projectsUsingSkill,
@@ -16,14 +14,13 @@ import {
 } from "@/lib/projects";
 import { useUI, type LaneFilter } from "@/components/providers/UIProvider";
 import { Section } from "@/components/ui/Section";
-import { LeadCard, MidCard, SmallCard } from "./ProjectCard";
+import { LeadCard, MidCard } from "./ProjectCard";
 
-const tabs: { id: LaneFilter; label: string; count?: number }[] = [
+const tabs: { id: LaneFilter; label: string }[] = [
   { id: "all", label: "Top projects" },
-  ...lanes.map((l) => ({ id: l.id as LaneFilter, label: l.short, count: laneCounts[l.id] })),
+  ...lanes.map((l) => ({ id: l.id as LaneFilter, label: l.short })),
 ];
 
-const built = drawnAsBuilt;
 const projectsWord = (n: number) => `${n} ${n === 1 ? "project" : "projects"}`;
 
 /**
@@ -94,12 +91,6 @@ export function ProjectLab() {
             >
               {t.id === "all" ? <span aria-hidden="true">★</span> : <i aria-hidden="true" />}
               {t.label}
-              {t.count !== undefined && (
-                <small>
-                  {t.count}
-                  <span className="sr-only"> projects</span>
-                </small>
-              )}
             </button>
           ))}
         </div>
@@ -121,26 +112,56 @@ export function ProjectLab() {
 
 type Lit = (p: Project) => boolean;
 
-/** The lead project on the left, the rest stacked beside it and, past three, in a row below. */
-function TopView({ lit }: { lit: Lit }) {
-  const [lead, ...others] = featuredProjects();
-  if (!lead) return null;
-  const side = others.slice(0, others.length <= 3 ? 3 : 2);
+/**
+ * The lead project on the left, a column of cards beside it and the rest in rows below.
+ * Top projects and every lane but Quant are laid out this way.
+ */
+function Board({
+  lead,
+  others,
+  side: sideCount,
+  lit,
+  lane,
+  color,
+  flagship = false,
+}: {
+  lead: Project;
+  others: Project[];
+  /** How many cards sit beside the lead. */
+  side: number;
+  lit: Lit;
+  /** Inside a lane every card takes that lane's color and links back to it. */
+  lane?: LaneId;
+  color?: (p: Project) => Tone | undefined;
+  flagship?: boolean;
+}) {
+  const side = others.slice(0, sideCount);
   const below = others.slice(side.length);
   return (
     <>
       <div className="pj-top">
-        <LeadCard p={lead} layout="stack" lit={lit(lead)} i={0} />
+        <LeadCard p={lead} layout="stack" lane={lane} color={color?.(lead)} flagship={flagship} lit={lit(lead)} i={0} />
         <div className="pj-side">
           {side.map((p, i) => (
-            <MidCard key={p.slug} p={p} lit={lit(p)} i={i + 1} />
+            <MidCard key={p.slug} p={p} lane={lane} color={color?.(p)} lit={lit(p)} i={i + 1} />
           ))}
         </div>
       </div>
       {below.length > 0 && (
+        // Two columns that stack on their own, so a short card isn't followed by a gap the
+        // height of its taller neighbor. On a phone the columns dissolve and `order` keeps the
+        // cards in list order.
         <div className="pj-row">
-          {below.map((p, i) => (
-            <MidCard key={p.slug} p={p} lit={lit(p)} i={side.length + i + 1} />
+          {[0, 1].map((col) => (
+            <div key={col} className="pj-col">
+              {below.map((p, i) =>
+                i % 2 === col ? (
+                  <div key={p.slug} className="pj-cell" style={{ order: i }}>
+                    <MidCard p={p} lane={lane} color={color?.(p)} lit={lit(p)} i={side.length + i + 1} />
+                  </div>
+                ) : null,
+              )}
+            </div>
           ))}
         </div>
       )}
@@ -148,55 +169,63 @@ function TopView({ lit }: { lit: Lit }) {
   );
 }
 
+/** The top projects: the lead on the left, the rest stacked beside it and, past three, in a row below. */
+function TopView({ lit }: { lit: Lit }) {
+  const top = featuredProjects();
+  const [lead, ...others] = top;
+  if (!lead) return null;
+  // Every top project gets its own color: the first of its lanes that no earlier card took.
+  // The blues (Backend, Cloud), teal (Quant) and slate (Systems) are kept out of this view,
+  // and the lead card takes a cyan that no lane uses.
+  const taken = new Set<LaneId>(["backend", "cloud", "quant", "systems"]);
+  const colors = new Map<string, Tone>([[lead.slug, "cyan"]]);
+  // Lane colors that read as one (as projects show them): ML's indigo and Full-Stack's violet,
+  // AI's green and Data Science's olive. Taking one takes both; when none is left, red.
+  const alike: Partial<Record<LaneId, LaneId>> = { ml: "fullstack", fullstack: "ml", ai: "datasci", datasci: "ai" };
+  for (const p of others) {
+    const lane = p.lanes.find((l) => !taken.has(l)) ?? lanes.find((l) => !taken.has(l.id))?.id;
+    if (!lane) {
+      colors.set(p.slug, "red");
+      continue;
+    }
+    taken.add(lane);
+    const twin = alike[lane];
+    if (twin) taken.add(twin);
+    colors.set(p.slug, lane);
+  }
+  return <Board lead={lead} others={others} side={others.length <= 3 ? 3 : 2} lit={lit} color={(p) => colors.get(p.slug)} />;
+}
+
 /**
- * One lane. A built project always leads: the lane's flagship if it is built, otherwise
- * the first built project in the lane. A flagship that is still a plan stays on the shelf,
- * dashed like every other plan. Built work comes before plans on the shelf.
+ * One lane, led by its flagship, with the rest in the order they are listed in projects.ts.
+ * Lanes are laid out like Top projects: the flagship on the left, two cards beside it and
+ * the rest below. A lane with a single project shows it across the full row.
  */
 function LaneView({ lane, lit }: { lane: Exclude<LaneFilter, "all">; lit: Lit }) {
   const all = projectsForLane(lane);
   const flagship = all.find((p) => isFlagship(p, lane));
-  const lead = flagship && built(flagship) ? flagship : all.find(built);
-  const rest = all.filter((p) => p !== lead);
-  const shelf = [
-    ...rest.filter((p) => built(p) && p.featured),
-    ...rest.filter((p) => built(p) && !p.featured),
-    ...rest.filter((p) => !built(p)).sort((a, b) => Number(b === flagship) - Number(a === flagship)),
-  ];
+  const lead = flagship ?? all[0];
+  const others = all.filter((p) => p !== lead);
   return (
     <>
       <div className="pj-lanehead">
         <h3>{laneById[lane].name}</h3>
-        <span>{projectsWord(all.length)}</span>
       </div>
-      {lead && <LeadCard p={lead} lane={lane} layout="wide" flagship={lead === flagship} lit={lit(lead)} i={0} />}
-      {shelf.length > 0 && (
-        <div className="pj-shelf">
-          {shelf.map((p, i) =>
-            built(p) && p.featured ? (
-              <MidCard key={p.slug} p={p} lane={lane} lit={lit(p)} i={i + 1} />
-            ) : (
-              <SmallCard key={p.slug} p={p} lane={lane} flagship={p === flagship} lit={lit(p)} i={i + 1} />
-            ),
-          )}
-        </div>
+      {lead && others.length === 0 && (
+        <LeadCard p={lead} lane={lane} layout="wide" flagship={lead === flagship} lit={lit(lead)} i={0} />
       )}
+      {lead && others.length > 0 && <Board lead={lead} others={others} side={2} lit={lit} lane={lane} flagship={lead === flagship} />}
     </>
   );
 }
 
-/** Every project that uses the skill, built ones first, each with the skill marked in its stack. */
+/** Every project that uses the skill, each with the skill marked in its stack. */
 function SkillView({ skill, lit }: { skill: Skill; lit: Lit }) {
-  const list = [...projectsUsingSkill(skill)].sort((a, b) => Number(built(b)) - Number(built(a)));
   return (
     <div className="pj-shelf pj-shelf-flush">
-      {list.map((p, i) =>
-        built(p) ? (
-          <MidCard key={p.slug} p={p} skill={skill} lit={lit(p)} i={i} />
-        ) : (
-          <SmallCard key={p.slug} p={p} skill={skill} lit={lit(p)} i={i} />
-        ),
-      )}
+      {projectsUsingSkill(skill).map((p, i) => (
+        <MidCard key={p.slug} p={p} skill={skill} lit={lit(p)} i={i} />
+      ))}
     </div>
   );
 }

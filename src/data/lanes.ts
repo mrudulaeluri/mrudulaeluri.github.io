@@ -9,6 +9,15 @@ export type LaneId =
   | "systems"
   | "quant";
 
+/** A card color: a lane's, the cyan kept for the lead card in Top projects, or a red for a Top card no lane color suits. */
+export type Tone = LaneId | "cyan" | "red";
+
+/** Colors for tones that are not lanes. Kept in sync with globals.css. */
+export const extraTones: Record<Exclude<Tone, LaneId>, { dark: string; light: string }> = {
+  cyan: { dark: "#22d3ee", light: "#0e7490" },
+  red: { dark: "#f87171", light: "#b91c1c" },
+};
+
 export interface Lane {
   id: LaneId;
   name: string;
@@ -40,11 +49,11 @@ export const lanes: Lane[] = [
     id: "ml",
     name: "ML Systems & Infra",
     short: "ML Systems",
-    flagship: "llm-inference-server",
+    flagship: "train-and-serve-llm",
     blurb: "Serving, training at scale and retrieval systems.",
-    hue: 300,
-    dark: "#ec8cf6",
-    light: "#9d174d",
+    hue: 239,
+    dark: "#818cf8",
+    light: "#4338ca",
   },
   {
     id: "fullstack",
@@ -70,7 +79,7 @@ export const lanes: Lane[] = [
     id: "dataeng",
     name: "Data Engineering",
     short: "Data Eng",
-    flagship: "market-data-pipeline",
+    flagship: "hotel-data-warehouse",
     blurb: "Pipelines that move data fast and keep it clean.",
     hue: 45,
     dark: "#fbbf24",
@@ -80,7 +89,7 @@ export const lanes: Lane[] = [
     id: "datasci",
     name: "Data Science & Analytics",
     short: "Data Science",
-    flagship: "restaurant-demand-forecasting",
+    flagship: "rap-sheet",
     blurb: "Experiments, forecasts and honest statistics.",
     hue: 85,
     dark: "#b5e550",
@@ -90,7 +99,7 @@ export const lanes: Lane[] = [
     id: "cloud",
     name: "Cloud & DevOps",
     short: "Cloud",
-    flagship: "skillledger",
+    flagship: "seatsafe",
     blurb: "Infrastructure as code, observability and SLOs.",
     hue: 200,
     dark: "#38bdf8",
@@ -102,15 +111,15 @@ export const lanes: Lane[] = [
     short: "Systems",
     flagship: "database-storage-engine",
     blurb: "C++ and the parts of the stack with no safety net.",
-    hue: 350,
-    dark: "#fb7185",
-    light: "#be123c",
+    hue: 215,
+    dark: "#cbd5e1",
+    light: "#475569",
   },
   {
     id: "quant",
     name: "Quant & Finance",
     short: "Quant",
-    flagship: "lob-matching-engine",
+    flagship: "market-simulator",
     blurb: "Order books, backtests and market data that has to be right.",
     hue: 172,
     dark: "#2dd4bf",
@@ -119,3 +128,16 @@ export const lanes: Lane[] = [
 ];
 
 export const laneById = Object.fromEntries(lanes.map((l) => [l.id, l])) as Record<LaneId, Lane>;
+
+/**
+ * Lanes that trade colors in the Projects section and on project pages, so AI & LLM and
+ * Full-Stack read apart there. Everywhere else each lane keeps its own color.
+ * Kept in sync with the override in globals.css.
+ */
+export const projectLaneSwap: Partial<Record<LaneId, LaneId>> = { ai: "fullstack", fullstack: "ai" };
+
+/** A tone's color as projects show it, for canvases and images that cannot read CSS. */
+export function projectToneColor(tone: Tone, theme: "dark" | "light"): string {
+  if (tone === "cyan" || tone === "red") return extraTones[tone][theme];
+  return laneById[projectLaneSwap[tone] ?? tone][theme];
+}

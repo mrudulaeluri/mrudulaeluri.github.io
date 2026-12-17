@@ -1,4 +1,4 @@
-import { getProject, statusLabel, visibleProjects } from "@/lib/projects";
+import { getProject, visibleProjects } from "@/lib/projects";
 import { OG_SIZE, renderOg } from "@/lib/og";
 
 export const dynamic = "force-static";
@@ -19,6 +19,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     kicker: `mrudula eluri · ${p.name}`,
     title: p.hook,
     lanes: p.lanes,
-    footer: `${statusLabel[p.status]} · ${p.year}`,
+    footer: p.period ?? p.year,
+    projectColors: true,
   });
 }

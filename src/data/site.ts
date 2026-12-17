@@ -12,6 +12,8 @@ export const site = {
   githubHandle: "mrudulaeluri29",
   linkedin: "https://www.linkedin.com/in/mrudula-eluri-3a8500250",
   resume: "/resume.pdf",
+  /** The name the resume is saved under when it is downloaded. */
+  resumeFile: "MrudulaEluri_Resume.pdf",
   photo: { src: "/photo-1x.webp", srcSet: "/photo-1x.webp 1x, /photo-2x.webp 2x", alt: "Mrudula Eluri" },
   /** Head-and-shoulders cutout for the hero arch panel. 4:5, transparent background. */
   portrait: {

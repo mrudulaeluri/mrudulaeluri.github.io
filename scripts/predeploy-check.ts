@@ -8,7 +8,7 @@ import { unconfirmed } from "../src/data/review";
 import { lanes, laneById } from "../src/data/lanes";
 import { site } from "../src/data/site";
 import { experience } from "../src/data/experience";
-import { uncataloguedStack } from "../src/lib/projects";
+import { featuredProjects, uncataloguedStack } from "../src/lib/projects";
 
 const line = (s = "") => console.log(s);
 const laneNames = (ids: string[]) => ids.map((id) => laneById[id as keyof typeof laneById]?.short ?? id).join(", ");
@@ -19,7 +19,6 @@ line("=".repeat(60));
 
 // 1. Status.
 for (const [status, title] of [
-  ["planned", "Planned"],
   ["in-progress", "In progress"],
 ] as const) {
   const list = projects.filter((p) => p.status === status);
@@ -102,6 +101,6 @@ line(`\nContent checks (${problems.length} issue${problems.length === 1 ? "" : "
 for (const p of problems) line(`  ! ${p}`);
 if (problems.length === 0) line("  ok");
 
-line(`\nTop projects: ${projects.filter((p) => p.featured).map((p) => `${p.name}${p.status === "shipped" ? "" : " (NOT SHIPPED)"}`).join(", ")}`);
+line(`\nTop projects: ${featuredProjects().map((p) => `${p.name}${p.status === "shipped" ? "" : " (NOT SHIPPED)"}`).join(", ")}`);
 line(`Site URL: ${site.url}${process.env.NEXT_PUBLIC_SITE_URL ? "" : "  (default; set NEXT_PUBLIC_SITE_URL before deploying)"}`);
 line("");

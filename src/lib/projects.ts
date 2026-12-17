@@ -22,26 +22,17 @@ export function laneView(laneId: LaneId): { flagship?: Project; supporting: Proj
   return { flagship, supporting };
 }
 
-/** The top projects, five at most, in the order they are listed in projects.ts. */
+/** The top projects, five at most, in the order their `featured` rank gives. */
 export function featuredProjects(limit = 5): Project[] {
-  return visibleProjects.filter((p) => p.featured).slice(0, limit);
+  return visibleProjects
+    .filter((p) => p.featured)
+    .sort((a, b) => a.featured! - b.featured!)
+    .slice(0, limit);
 }
 
 /** Whether a project is the flagship of a lane. lanes.ts is the source of truth. */
 export function isFlagship(p: Project, laneId: LaneId): boolean {
   return laneById[laneId].flagship === p.slug;
-}
-
-/**
- * TEMPORARY, for building the Projects layout: while true, planned and in-progress
- * projects are drawn like shipped ones in the Projects section. Set it to false before
- * deploying, so a plan is never shown as finished work.
- */
-export const DRAW_ALL_AS_BUILT = true;
-
-/** Whether the Projects section draws this project as built work. */
-export function drawnAsBuilt(p: Project): boolean {
-  return DRAW_ALL_AS_BUILT || p.status === "shipped";
 }
 
 export function projectsByStatus(status: Status): Project[] {
@@ -84,12 +75,6 @@ export function primaryLane(p: Project) {
 export function hasCodeLinks(p: Project): boolean {
   return p.status === "shipped" && !p.noPublicCode && Boolean(p.links && p.links.length > 0);
 }
-
-export const statusLabel: Record<Status, string> = {
-  shipped: "Shipped",
-  "in-progress": "In Progress",
-  planned: "Planned",
-};
 
 /** Splits a bank bullet on **bold** markers for rendering. */
 export function splitBold(text: string): { text: string; bold: boolean }[] {

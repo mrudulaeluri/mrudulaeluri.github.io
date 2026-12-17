@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { SimId } from "@/data/types";
-import { laneById, type LaneId } from "@/data/lanes";
+import { projectToneColor, type Tone } from "@/data/lanes";
 import { useUI } from "@/components/providers/UIProvider";
 import { useInView, usePageVisible, usePrefersReducedMotion, useSize } from "@/lib/hooks";
 import { palettes, type Theme } from "@/lib/theme";
@@ -20,13 +20,25 @@ export function SimCanvas({
   title,
   className = "",
   tone,
+  zoom = 1,
+  labelChips = false,
+  brightLabels = false,
+  interactive = false,
 }: {
   id: SimId;
-  lane: LaneId;
+  lane: Tone;
   title: string;
   className?: string;
   /** Draw with this theme's palette whatever the site theme is, for a slot that is always dark. */
   tone?: Theme;
+  /** Draws everything this much larger, labels included, for a slot big enough to take it. */
+  zoom?: number;
+  /** Draws each label as dark text on a white chip, so it reads on the dark panel. */
+  labelChips?: boolean;
+  /** Draws the grey labels in white. */
+  brightLabels?: boolean;
+  /** Passes clicks to sims that take them. */
+  interactive?: boolean;
 }) {
   const ui = useUI();
   const theme = tone ?? ui.theme;
@@ -48,14 +60,16 @@ export function SimCanvas({
     if (!canvas || size.width === 0) return null;
     const family = getComputedStyle(canvas).getPropertyValue("--font-mono") || "monospace";
     return {
-      w: size.width,
-      h: size.height,
+      w: size.width / zoom,
+      h: size.height / zoom,
       pal: palettes[theme],
-      lane: theme === "dark" ? laneById[lane].dark : laneById[lane].light,
+      chips: labelChips,
+      bright: brightLabels,
+      lane: projectToneColor(lane, theme),
       mono: `500 11px ${family}`,
-      monoSmall: `400 10px ${family}`,
+      monoSmall: labelChips ? `400 12px ${family}` : `400 10px ${family}`,
     };
-  }, [size, theme, lane]);
+  }, [size, theme, lane, zoom, labelChips, brightLabels]);
 
   const render = useCallback(
     (dt: number) => {
@@ -82,7 +96,7 @@ export function SimCanvas({
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(size.width * dpr);
     canvas.height = Math.round(size.height * dpr);
-    canvas.getContext("2d")?.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.getContext("2d")?.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
     const e = env();
     if (e) {
       sim.reset(e);
@@ -93,7 +107,7 @@ export function SimCanvas({
       }
     }
     render(0);
-  }, [size, env, sim, reduced, render]);
+  }, [size, env, sim, reduced, render, zoom]);
 
   useEffect(() => {
     if (!animate) return;
@@ -114,9 +128,35 @@ export function SimCanvas({
     };
   }, [animate, render]);
 
+  const clickable = interactive && Boolean(sim.click);
+  const point = (e: ReactPointerEvent<HTMLCanvasElement> | ReactMouseEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return [(e.clientX - r.left) / zoom, (e.clientY - r.top) / zoom] as const;
+  };
+  const onMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const ev = env();
+    if (!ev || !sim.hit) return;
+    const [x, y] = point(e);
+    e.currentTarget.style.cursor = sim.hit(x, y, ev) ? "pointer" : "";
+  };
+  const onClick = (e: ReactMouseEvent<HTMLCanvasElement>) => {
+    const ev = env();
+    if (!ev || !sim.click) return;
+    const [x, y] = point(e);
+    sim.click(x, y, ev);
+    if (!animate) render(0);
+  };
+
   return (
     <div ref={wrapRef} className={`relative h-full w-full ${className}`}>
-      <canvas ref={canvasRef} className="block h-full w-full" role="img" aria-label={title} />
+      <canvas
+        ref={canvasRef}
+        className="block h-full w-full"
+        role="img"
+        aria-label={title}
+        onPointerMove={clickable ? onMove : undefined}
+        onClick={clickable ? onClick : undefined}
+      />
     </div>
   );
 }

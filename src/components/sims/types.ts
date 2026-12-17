@@ -8,12 +8,20 @@ export interface SimEnv {
   lane: string;
   mono: string;
   monoSmall: string;
+  /** Draw labels as dark text on a white chip. */
+  chips?: boolean;
+  /** Draw labels in white, for a small panel where grey would not show. */
+  bright?: boolean;
 }
 
 export interface Sim {
   reset(env: SimEnv): void;
   step(dt: number, env: SimEnv): void;
   draw(c: CanvasRenderingContext2D, env: SimEnv): void;
+  /** Whether a point (in sim units) is over something that can be clicked. */
+  hit?(x: number, y: number, env: SimEnv): boolean;
+  /** A click at a point, in sim units. */
+  click?(x: number, y: number, env: SimEnv): void;
 }
 
 export type SimFactory = () => Sim;
@@ -51,8 +59,19 @@ export function mulberry32(seed: number) {
 
 export function label(c: CanvasRenderingContext2D, env: SimEnv, text: string, x: number, y: number, align: CanvasTextAlign = "left", color?: string) {
   c.font = env.monoSmall;
-  c.fillStyle = color ?? env.pal.muted;
   c.textAlign = align;
   c.textBaseline = "alphabetic";
+  if (env.chips) {
+    const w = c.measureText(text).width;
+    const left = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
+    c.fillStyle = "#ffffff";
+    c.beginPath();
+    c.roundRect(left - 6, y - 11.5, w + 12, 15.5, 3);
+    c.fill();
+    c.fillStyle = color === env.pal.good ? "#166534" : color === env.pal.bad ? "#be123c" : "#0b1430";
+    c.fillText(text, x, y);
+    return;
+  }
+  c.fillStyle = color ?? (env.bright ? "#ffffff" : env.pal.muted);
   c.fillText(text, x, y);
 }

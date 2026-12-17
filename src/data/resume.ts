@@ -1,10 +1,14 @@
-/** Content of resume.pdf, used by the /resume page. Keep in sync with public/resume.pdf. */
+/**
+ * Content of the resume, used by the /resume page and the 30-second view. It mirrors
+ * public/resume.pdf, which is Mrudula's own file: keep the two in sync by hand.
+ * **Double asterisks** mark the number or technology each bullet leads with (bold on the page).
+ */
 export const resume = {
   name: "Mrudula Eluri",
   contact: {
     phone: "(480) 919-3086",
     email: "mrudulaeluri@gmail.com",
-    linkedin: "https://www.linkedin.com/in/mrudula-eluri-3a8500250",
+    linkedin: "https://www.linkedin.com/in/mrudulaeluri/",
     github: "https://github.com/mrudulaeluri29",
     location: "Tempe, AZ (Open to relocate)",
   },
@@ -12,7 +16,8 @@ export const resume = {
     { school: "Arizona State University", degree: "M.S. Computer Science", location: "Tempe, AZ", gpa: "4.0", dates: "Aug 2026 - Dec 2027" },
     { school: "Arizona State University", degree: "B.S. Computer Science", location: "Tempe, AZ", gpa: "4.0", dates: "Jan 2023 - May 2026" },
   ],
-  coursework: "DSA, Artificial Intelligence, Distributed Software Development, Database Management, Data Intensive Systems ML",
+  coursework:
+    "Data Structures and Algorithms, Operating Systems, Database Management, Distributed Database Systems, Data-Intensive Systems for Machine Learning, Artificial Intelligence",
   experience: [
     {
       title: "AI Engineer Intern",
@@ -20,10 +25,10 @@ export const resume = {
       location: "Remote",
       dates: "Aug 2026 - Present",
       bullets: [
-        "Designed and shipped a production LLM feature end-to-end, from JSON contract to live integration, generating AI-written lead narratives and 1-10 hotness scores across 1.2M+ business records",
-        "Enforced schema-compliant LLM output with Anthropic's JSON Schema-constrained API over prompt-based formatting, reducing parsing failures to zero across 100% of model responses",
-        "Built a 5-class failure-handling policy so generation failures never block the user-facing flow",
-        "Implemented a token spend cap with per-lead budget enforcement and TTL-based cache invalidation on signal changes, reducing unnecessary LLM regeneration calls by 60%",
+        "Designed and shipped a production LLM feature end to end, from JSON contract to live integration, generating lead narratives and 1-10 hotness scores across **1.2M+ business records**",
+        "Enforced structured output with Anthropic's JSON Schema-constrained API and a 5-class failure policy with retries and a kill switch, reaching **zero parsing failures** across 2,000+ replayed responses",
+        "Moved generation off the request path and tuned PostgreSQL queries with composite indexes, cutting per-lead payload assembly from **480 ms to 70 ms** and keeping reveals under 200 ms p95",
+        "Added a per-lead token spend cap and TTL cache invalidation on source-data changes, cutting unnecessary LLM calls by **60%**",
       ],
     },
     {
@@ -32,93 +37,78 @@ export const resume = {
       location: "Tempe, AZ",
       dates: "Aug 2025 - May 2026",
       bullets: [
-        "Engineered JWT authentication with httpOnly cookies and RBAC across 4 dashboards (Admin, Caregiver, Patient, Clinician), securing 500+ test users across web and mobile",
-        "Integrated Twilio Verify and SendGrid for multi-channel OTP delivery; diagnosed a malformed environment config behind a critical auth failure, reducing the auth failure rate to zero",
-        "Connected Azure Blob Storage for document uploads and Azure PostgreSQL via Prisma ORM, serving a React and TypeScript web client and a React Native and Expo mobile app from one backend",
-      ],
-    },
-    {
-      title: "HR Automation Assistant",
-      org: "EdPlus at Arizona State University",
-      location: "Tempe, AZ",
-      dates: "May 2026 - Aug 2026",
-      bullets: [
-        "Shipped LLM-powered document processing pipelines (PDF parsing, structured extraction, validation, standardized generation) for high-volume HR workflows, cutting manual processing effort by 65-70%",
+        "Built **JWT authentication** with httpOnly cookies and role-based access control across 4 role dashboards on a Node.js, Express, Prisma and PostgreSQL backend serving **40+ REST endpoints**",
+        "Cut dashboard query times by **75%** with PostgreSQL indexes and JOIN rewrites, and gated releases on Jest and Cypress tests at 85% coverage that caught **12 access-control regressions**",
       ],
     },
   ],
   projects: [
     {
-      title: "VeraScore - LLM Hallucination Detection and Verification Engine",
-      dates: "Sep 2026",
-      stack: "Python, PyTorch, Hugging Face Transformers, FastAPI, sentence-transformers, FAISS, Docker",
+      title: "SeatSafe - Fault-Tolerant Distributed Ticket Booking",
+      slug: "seatsafe",
+      github: "https://github.com/quorum-crew/seatsafe",
+      stack: "Go, gRPC, Raft (etcd), Pebble, Two-Phase Commit, AWS EC2, Terraform, Prometheus, Grafana",
       bullets: [
-        "Built a multi-signal hallucination detection pipeline scoring LLM faithfulness with semantic entailment classification, self-consistency sampling, and contradiction detection against source context",
-        "Curated and labeled a 200-example benchmark of grounded vs. hallucinated responses, achieving 89% detection precision and 84% recall on held-out test cases",
+        "Built a sharded, Raft-replicated booking backend in **Go** with a replicated two-phase commit coordinator for cross-shard orders, sustaining **6,000 bookings per second at 7.7 ms p99** on 19 AWS instances across 3 zones",
+        "Passed **500 of 500 chaos runs** (leader kills, pauses, partitions, zone crashes) with zero double bookings under a Porcupine linearizability check, with 398 ms median failover",
+        "Traced 90% of booking latency to Raft disk-sync waits with per-stage profiling, then pipelined replication to cut p99 by **21%**",
       ],
     },
     {
-      title: "AgentForge - Self-Improving Multi-Agent System with Evaluation Harness",
-      slug: "agentforge",
-      dates: "Feb 2026",
-      stack: "Python, LangGraph, Model Context Protocol (MCP), OpenAI and Anthropic APIs, PostgreSQL, Streamlit",
+      title: "Enterprise AI Copilot - Permission-Aware AI Assistant",
+      slug: "enterprise-ai-copilot",
+      stack: "Python, TypeScript, LangGraph, MCP, Anthropic API, Amazon Bedrock, pgvector, FastAPI, Next.js, Terraform",
       bullets: [
-        "Architected a three-agent system (planner, executor, critic) as a LangGraph stateful graph where failed outputs route back through a critic-driven revision loop without human intervention",
-        "Built an automated evaluation harness across a 50-task benchmark tracking success rate, revision loops, token cost, and latency, improving task success from 62% to 87% through critic refinement",
+        "Built an AI assistant answering from Google Drive, Slack and PostgreSQL through **MCP** tools and a **LangGraph** agent, filtering by role at retrieval time for **0 leaks** across 400 adversarial questions",
+        "Reached **92% accuracy** and 94% recall@5 on a 200-question golden set, and cut unsupported claims from 9.8% to 2.1% with an answer verifier, all gated in CI on every pull request",
+        "Deployed one isolated AWS environment per customer with **Terraform**, switching between the Anthropic API and Amazon Bedrock with one config value at 1.6 s p95 time to first token",
       ],
     },
     {
-      title: "Cost-Aware Retrieval Planning for Clinical RAG - CSE 598, ASU",
-      slug: "clinical-rag-planner",
-      dates: "Fall 2026",
-      stack: "Python, PyTorch, Llama-3.1-8B, MIMIC-IV, Knowledge Graphs",
+      title: "ClinicalRAG - Cost-Aware Query Optimizer for Clinical RAG",
+      slug: "clinicalrag",
+      github: "https://github.com/clinrag-lab/ClinicalRAG-retrieval-planner",
+      stack: "Python, DuckDB, FAISS, scikit-learn, PyTorch, Llama-3.1-8B, Slurm, NVIDIA A100",
       bullets: [
-        "Designed a cost-aware query planner routing clinical questions across relational, vector (bge-base-en-v1.5 over MIMIC-IV), and knowledge-graph sources, targeting 40% fewer sources at near-baseline accuracy",
-        "Trained a logistic-regression source-selection classifier over question embeddings with zero LLM calls in the planning loop, reducing token consumption by 35% versus a query-all baseline",
+        "Built a cost-based retrieval planner routing clinical questions across SQL, vector and knowledge-graph sources, doubling answer accuracy over query-all RAG (**0.67 vs 0.32**) with **78% fewer tokens**",
+        "Matched an LLM router's accuracy with an LLM-free classifier that plans **50x faster** (4 ms vs 219 ms), and held vector recall at 0.83 at scale where post-filtered search collapsed to 0.11",
+        "Built the evaluation harness of **1,080 questions** with SQL-computed gold answers and 590+ unit tests in CI, running every experiment as Slurm jobs on NVIDIA A100 GPUs at ASU",
       ],
     },
     {
-      title: "SkillLedger - Multi-Role Career Verification Platform",
-      slug: "skillledger",
-      dates: "May 2025",
-      stack: "Python, Flask, PostgreSQL, SQLAlchemy, JWT, Docker Compose",
+      title: "Scalable Commerce Engine - Microservices With Log Intelligence",
+      slug: "scalable-commerce-engine",
+      stack: "Java, Spring Boot, Kafka, PostgreSQL, Redis, OpenTelemetry, Kubernetes, Python, LightGBM",
       bullets: [
-        "Built a multi-role career verification platform with JWT authentication, SHA-256 hash-chained audit logs, and role-based access control",
-        "Migrating the platform to a FastAPI backend with a React frontend and AWS deployment, containerized with Docker Compose and CI",
-      ],
-    },
-    {
-      title: "MemberHub - Full-Stack Membership Portal",
-      dates: "Sep 2026",
-      stack: "React, TypeScript, Node.js, Express, PostgreSQL, Stripe API, JWT, Docker",
-      bullets: [
-        "Built a multi-tier membership platform with Stripe subscriptions, JWT authentication, and role-based content gating across 3 tiers, handling 1,000+ concurrent users in load testing",
-        "Implemented Stripe webhook processing with idempotent event handling and under 200ms acknowledgment latency, with zero missed subscription state transitions",
+        "Built four **Spring Boot** services coordinating orders through a **Kafka** saga with a transactional outbox and idempotent consumers, with **0 lost or duplicated orders** across 150 chaos runs",
+        "Raised peak throughput from 1,100 to **1,800 orders per second** by fixing an outbox bottleneck, and built a LightGBM log monitor that detects 94% of injected failures",
+        "Traced every order across services with **OpenTelemetry** and Jaeger, cutting p99 from 610 ms to 240 ms at steady load",
       ],
     },
   ],
   skills: [
-    { label: "Languages", items: "Python, Java, C++, TypeScript, JavaScript, SQL" },
-    { label: "AI and ML", items: "PyTorch, Hugging Face Transformers, LangGraph, sentence-transformers, FAISS, Anthropic and OpenAI APIs, MCP" },
-    { label: "Backend and Web", items: "Django, FastAPI, Flask, Node.js, Express, React, React Native, Prisma" },
-    { label: "Data, Cloud, and Tools", items: "PostgreSQL, Redis, AWS, Azure Blob Storage, Docker, GitHub Actions, CI pipelines, Git" },
+    { label: "Languages", items: "Python, Java, Go, TypeScript, JavaScript, SQL, C, C++" },
+    { label: "AI and ML", items: "PyTorch, Hugging Face Transformers, LangGraph, MCP, RAG, pgvector, FAISS, scikit-learn, LightGBM, Amazon Bedrock" },
+    { label: "Backend and Web", items: "FastAPI, Spring Boot, Django, Node.js, Express, gRPC, Kafka, Raft, React, Next.js, Prisma, REST APIs" },
+    { label: "Data and Cloud", items: "PostgreSQL, Redis, DuckDB, AWS (EC2, ECS, RDS), Azure, Docker, Kubernetes, Terraform, GitHub Actions" },
+    { label: "Testing", items: "pytest, JUnit, Jest, Cypress, k6, chaos testing, linearizability checking, CI eval gates" },
   ],
   leadership: [
-    {
-      title: "Academic Officer",
-      org: "The AI Society at ASU",
-      location: "Tempe, AZ",
-      dates: "Aug 2026 - Present",
-      bullets: ["Co-lead the Fall 2026 AI workshop series for 80+ students after running PyTorch workshops for 70+ students"],
-    },
     {
       title: "Graduate Teaching Assistant",
       org: "Arizona State University",
       location: "Tempe, AZ",
       dates: "Aug 2026 - Present",
       bullets: [
-        "Mentor 100 graduate students across 25 project teams, evaluating system design decisions and engineering reasoning in technical project reports and received the Outstanding Online Course Assistance Award",
+        "Mentor **100 graduate students** across 25 project teams on system design and technical reports; received the Outstanding Online Course Assistance Award as an undergraduate TA",
       ],
+    },
+    {
+      title: "Academic Officer",
+      org: "The AI Society at ASU",
+      location: "Tempe, AZ",
+      dates: "Aug 2026 - Present",
+      bullets: ["Co-lead the Fall 2026 AI workshop series for **80+ students** after running hands-on PyTorch workshops for 70+ students"],
     },
   ],
 };

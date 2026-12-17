@@ -4,7 +4,8 @@ import { useEffect, useRef } from "react";
 import { useUI } from "@/components/providers/UIProvider";
 
 const rows: [string, string][] = [
-  ["Ctrl K  /  Cmd K", "Command palette"],
+  ["Ctrl K  /  Cmd K", "Search"],
+  ["/", "Search"],
   ["?", "This overlay"],
   ["T", "Toggle theme"],
   ["R", "30-second view"],

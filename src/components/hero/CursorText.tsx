@@ -222,6 +222,7 @@ export function CursorText({
   spotlight = false,
   autoplay = false,
   joinWords = false,
+  boxOnly = false,
   label,
 }: {
   as?: "h1" | "p";
@@ -236,6 +237,8 @@ export function CursorText({
   autoplay?: boolean;
   /** Render the words with no space between them, so parts of one string can be styled apart (the contact address). */
   joinWords?: boolean;
+  /** With autoplay: move only the marker box from word to word and leave the letters their own color. */
+  boxOnly?: boolean;
   /** Plain string for screen readers when it differs from `text`. */
   label?: string;
 }) {
@@ -285,6 +288,7 @@ export function CursorText({
       };
       const lightWord = (i: number) => {
         words[i].classList.add("is-auto");
+        if (boxOnly) return;
         wordLetters[i].forEach((el, k) => {
           el.style.transitionDuration = "220ms";
           el.style.color = `var(--lane-${LANE_IDS[(firstIndex[i] + k) % LANE_IDS.length]})`;
@@ -451,7 +455,7 @@ export function CursorText({
         {wi > 0 && stackWords && <br className="hidden lg:block" aria-hidden="true" />}
         <span
           className="cword"
-          style={withLetters ? ({ "--wl": `var(--lane-${LANE_IDS[wi % LANE_IDS.length]})` } as React.CSSProperties) : undefined}
+          style={withLetters && !boxOnly ? ({ "--wl": `var(--lane-${LANE_IDS[wi % LANE_IDS.length]})` } as React.CSSProperties) : undefined}
         >
           {Array.from(word).map((ch) => {
             const i = index++;

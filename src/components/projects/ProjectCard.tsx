@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { ViewTransition, type CSSProperties } from "react";
 import type { Project } from "@/data/projects";
-import { laneById, type LaneId } from "@/data/lanes";
+import { laneById, type LaneId, type Tone } from "@/data/lanes";
 import type { Skill } from "@/data/skills";
 import type { SimId } from "@/data/types";
 import { resolveTech } from "@/data/tech";
-import { drawnAsBuilt, hasCodeLinks } from "@/lib/projects";
+import { hasCodeLinks } from "@/lib/projects";
 import { SimCanvas } from "@/components/sims/SimCanvas";
 import { simTitles } from "@/components/sims/registry";
 
@@ -16,6 +16,8 @@ interface CardProps {
   p: Project;
   /** The lane being browsed, so the case study can step through that lane. */
   lane?: LaneId;
+  /** A color picked for this card by the view, used when no lane is being browsed. */
+  color?: Tone;
   /** The skill the visitor arrived with. Its tag is marked in the stack. */
   skill?: Skill;
   /** Highlighted because a skill pointed at in Skills is used here. */
@@ -26,7 +28,17 @@ interface CardProps {
 
 const simCaptions: Partial<Record<SimId, string>> = {
   seatsafe: "seats filling under load",
-  hashchain: "records linking into a hash chain",
+  clinicalrag: "planner vs query-all",
+  hashchain: "approvals chaining, a tamper caught",
+  hiddendeaths: "finding hidden deaths",
+  agentbus: "agent message bus",
+  accessmatrix: "access matrix",
+  copilot: "same question, two roles",
+  chaosrun: "chaos run",
+  batching: "batching and the KV cache",
+  crashrecover: "crash and recover",
+  pipelinerun: "pipeline run",
+  orderbook: "order book replay",
 };
 
 function href(p: Project, lane?: LaneId) {
@@ -44,6 +56,8 @@ function Lanes({ p }: { p: Project }) {
           {laneById[l].short}
         </li>
       ))}
+      {p.paper && <li className="pj-badge">Paper</li>}
+      {p.badge && <li className="pj-badge">{p.badge}</li>}
     </ul>
   );
 }
@@ -95,13 +109,17 @@ function Title({ p, lane, cover = true }: { p: Project; lane?: LaneId; cover?: b
   );
 }
 
-function RepoLinks({ p }: { p: Project }) {
+function RepoLinks({ p, small = false }: { p: Project; small?: boolean }) {
   if (!hasCodeLinks(p)) return null;
   return (
     <>
       {p.links!.map((l) => (
-        <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="pj-ghost">
-          {l.label === "GitHub" ? "Repo" : l.label} <span aria-hidden="true">↗</span>
+        <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className={small ? "pj-ghost pj-ghost-sm" : "pj-ghost"}>
+          {l.label === "GitHub" ? "Repo" : l.label}
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4.5 11.5l7-7M5.5 4.5h6v6" />
+          </svg>
+          <span className="sr-only"> (opens in new tab)</span>
         </a>
       ))}
     </>
@@ -113,13 +131,13 @@ function RepoLinks({ p }: { p: Project }) {
  * `wide` spreads over the full row at the head of a lane, with the story on the left and
  * the simulation and numbers on the right.
  */
-export function LeadCard({ p, lane, skill, lit, i, layout, flagship = false }: CardProps & { layout: "stack" | "wide"; flagship?: boolean }) {
+export function LeadCard({ p, lane, color: tone, skill, lit, i, layout, flagship = false }: CardProps & { layout: "stack" | "wide"; flagship?: boolean }) {
   // Inside a lane every card takes that lane's color. Elsewhere a card keeps its own.
-  const color = lane ?? p.flagshipOf ?? p.lanes[0];
+  const color = lane ?? tone ?? p.flagshipOf ?? p.lanes[0];
   const sim = p.sim && (
-    <div className="pj-sim">
+    <div className="pj-sim" data-sim={p.sim}>
       <div className="pj-sim-canvas">
-        <SimCanvas id={p.sim} lane={color} title={simTitles[p.sim]} tone="dark" />
+        <SimCanvas id={p.sim} lane={color} title={simTitles[p.sim]} tone="dark" brightLabels />
       </div>
       <p aria-hidden="true">
         <i />
@@ -132,7 +150,7 @@ export function LeadCard({ p, lane, skill, lit, i, layout, flagship = false }: C
       {flagship && <p className="pj-eyebrow">Flagship</p>}
       {layout === "stack" && <Lanes p={p} />}
       <h3 className="pj-name pj-name-lead">
-        <Title p={p} lane={lane} cover={false} />
+        <Title p={p} lane={lane} />
       </h3>
       {layout === "wide" && <Lanes p={p} />}
       <p className="pj-hook pj-hook-lead">{p.hook}</p>
@@ -173,10 +191,10 @@ export function LeadCard({ p, lane, skill, lit, i, layout, flagship = false }: C
   );
 }
 
-/** A shipped project with its hook and two headline numbers. */
-export function MidCard({ p, lane, skill, lit, i }: CardProps) {
+/** A project with its hook and two headline numbers. */
+export function MidCard({ p, lane, color, skill, lit, i }: CardProps) {
   return (
-    <article className={`pj-card pj-mid pj-in ${lit ? "pj-lit" : ""}`} data-lane={lane ?? p.lanes[0]} style={order(i)}>
+    <article className={`pj-card pj-mid pj-in ${lit ? "pj-lit" : ""}`} data-lane={lane ?? color ?? p.lanes[0]} style={order(i)}>
       <Lanes p={p} />
       <h3 className="pj-name">
         <Title p={p} lane={lane} />
@@ -184,35 +202,13 @@ export function MidCard({ p, lane, skill, lit, i }: CardProps) {
       <p className="pj-hook">{p.hook}</p>
       <Metrics p={p} limit={2} cols={2} />
       {skill && <Stack p={p} limit={5} skill={skill} />}
+      {hasCodeLinks(p) && (
+        <div className="pj-links">
+          <RepoLinks p={p} small />
+        </div>
+      )}
       <span className="pj-more" aria-hidden="true">
         Case study <b>→</b>
-      </span>
-    </article>
-  );
-}
-
-/**
- * The short card. Built work gets a solid border and a lane shadow. Anything not built yet
- * is drawn dashed and flat, so a plan can never be mistaken for a finished project.
- */
-export function SmallCard({ p, lane, skill, lit, i, flagship = false }: CardProps & { flagship?: boolean }) {
-  const built = drawnAsBuilt(p);
-  return (
-    <article
-      className={`pj-card pj-small pj-in ${built ? "" : "pj-plan"} ${lit ? "pj-lit" : ""}`}
-      data-lane={lane ?? p.lanes[0]}
-      style={order(i)}
-    >
-      <div>
-        {flagship && <p className="pj-eyebrow">Flagship · {built ? "built" : "planned"}</p>}
-        <h3 className="pj-name pj-name-small">
-          <Title p={p} lane={lane} />
-        </h3>
-        {!built && <span className="sr-only">{p.status === "planned" ? "Planned, not built yet." : "In progress."}</span>}
-      </div>
-      {skill && <Stack p={p} limit={4} skill={skill} />}
-      <span className="pj-more" aria-hidden="true">
-        {built ? "Case study" : p.status === "planned" ? "Read the plan" : "See the progress"} <b>→</b>
       </span>
     </article>
   );

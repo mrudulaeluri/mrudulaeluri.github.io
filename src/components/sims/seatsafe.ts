@@ -59,8 +59,9 @@ export function seatsafe(): Sim {
 
   const cell = (env: SimEnv) => {
     const padX = 14;
-    const top = 16;
-    const bottom = 30;
+    // Labels drawn plainly need less room than ones on chips, so the seats can grow into it.
+    const top = env.chips ? 16 : 14;
+    const bottom = env.chips ? 30 : 19;
     const cw = (env.w - padX * 2) / COLS;
     const ch = (env.h - top - bottom) / ROWS;
     const s = Math.min(cw, ch);

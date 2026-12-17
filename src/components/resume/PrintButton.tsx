@@ -2,7 +2,7 @@
 
 export function PrintButton() {
   return (
-    <button type="button" className="btn" onClick={() => window.print()}>
+    <button type="button" className="rs-btn rs-print" onClick={() => window.print()}>
       Print
     </button>
   );

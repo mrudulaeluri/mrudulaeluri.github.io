@@ -38,6 +38,11 @@ export function Hotkeys() {
         return;
       }
       if (ui.paletteOpen || ui.shortcutsOpen) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        ui.setPaletteOpen(true);
+        return;
+      }
       if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
         buffer.current = (buffer.current + e.key.toLowerCase()).slice(-4);
         if (buffer.current === "hire") {

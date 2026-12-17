@@ -1,113 +1,386 @@
-import { label, mulberry32, rgba, type Sim } from "./types";
+import { label, mulberry32, rgba, roundRect, type Sim, type SimEnv } from "./types";
 
-interface Level {
-  qty: number;
-  flash: number;
+interface Order {
+  id: number;
+  size: number;
+  /** One of the market maker's own quotes. */
+  mm?: boolean;
+  /** When it was just filled, for the flash. */
+  hit?: number;
 }
 
-/** Bid and ask depth bars ticking, with matched orders flashing. */
+interface Msg {
+  text: string;
+  kind: "A" | "E" | "X" | "U";
+  at: number;
+}
+
+/** Ticks of one cent: 10100 is $101.00. */
+const MID0 = 10100;
+const DEPTH = 5;
+const LAT_MIN = 40;
+const LAT_MAX = 2500;
+const BINS = 26;
+const FEE = 0.3;
+
+const clamp = (v: number) => Math.max(0, Math.min(1, v));
+
+/**
+ * ITCH messages (add, execute, cancel, replace) rebuild a price ladder one order at a time, each
+ * level a FIFO queue. Every message is timed into a latency histogram with p50, p99 and p99.9
+ * marks, and a market maker keeps a bid and an ask on the book, its fills feeding a P&L line
+ * with fees taken out.
+ */
 export function orderbook(): Sim {
-  const N = 7;
-  let bids: Level[] = [];
-  let asks: Level[] = [];
-  let rand = mulberry32(31);
-  let mid = 100.0;
-  let tickAcc = 0;
-  let matchAcc = 0;
-  let matched = 0;
-  let lastFill = 0;
+  let t = 0;
+  let rand = mulberry32(41);
+  let nextId = 0;
+  let book = new Map<number, Order[]>();
+  let msgs: Msg[] = [];
+  let msgIn = 0;
+  let lat: number[] = [];
+  let hist = new Array(BINS).fill(0);
+  let pnl = 0;
+  let cash = 0;
+  let inv = 0;
+  let pnlLine: number[] = [];
+  let pnlAcc = 0;
+  let fills = 0;
+
+  const bestBid = () => Math.max(...[...book.entries()].filter(([p, q]) => q.length && p < 1e9 && isBid(p)).map(([p]) => p), MID0 - 1);
+  const bestAsk = () => Math.min(...[...book.entries()].filter(([p, q]) => q.length && !isBid(p)).map(([p]) => p), MID0 + 1);
+  // Bids and asks live on either side of a slowly drifting dividing line.
+  let divide = MID0;
+  const isBid = (p: number) => p <= divide;
+  const level = (p: number) => {
+    if (!book.has(p)) book.set(p, []);
+    return book.get(p)!;
+  };
+  const fmt = (p: number) => (p / 100).toFixed(2);
+
+  const sampleLatency = () => {
+    const r = rand();
+    // Most orders land near 85 ns; a thin tail runs out toward 2 µs.
+    const g = (rand() + rand() + rand() - 1.5) * 0.55;
+    let v = 85 * Math.exp(g);
+    if (r < 0.03) v *= 3 + rand() * 2.5;
+    if (r < 0.0025) v *= 3.5 + rand() * 2;
+    return Math.max(LAT_MIN, Math.min(LAT_MAX, v));
+  };
+  const bin = (v: number) => Math.min(BINS - 1, Math.floor((Math.log(v / LAT_MIN) / Math.log(LAT_MAX / LAT_MIN)) * BINS));
+  const record = () => {
+    const v = sampleLatency();
+    lat.push(v);
+    if (lat.length > 4000) lat.shift();
+    hist[bin(v)] += 1;
+  };
+  const pct = (q: number) => {
+    if (!lat.length) return 0;
+    const s = [...lat].sort((a, b) => a - b);
+    return s[Math.min(s.length - 1, Math.floor(s.length * q))];
+  };
+
+  const log = (kind: Msg["kind"], text: string) => {
+    msgs = [{ kind, text, at: t }, ...msgs].slice(0, 14);
+    record();
+  };
+
+  const quote = () => {
+    // The market maker keeps one bid and one ask at the touch.
+    const all = [...book.values()].flat();
+    if (!all.some((o) => o.mm && isBidOrder(o))) level(bestBid()).push({ id: nextId++, size: 100, mm: true });
+    if (!all.some((o) => o.mm && !isBidOrder(o))) level(bestAsk()).push({ id: nextId++, size: 100, mm: true });
+  };
+  const isBidOrder = (o: Order) => {
+    for (const [p, q] of book) if (q.includes(o)) return isBid(p);
+    return false;
+  };
+
+  const seed = () => {
+    book = new Map();
+    for (let k = 1; k <= DEPTH; k++) {
+      for (let n = 0; n < 2 + Math.floor(rand() * 3); n++) {
+        level(MID0 - k + 1).push({ id: nextId++, size: 100 * (1 + Math.floor(rand() * 4)) });
+        level(MID0 + k).push({ id: nextId++, size: 100 * (1 + Math.floor(rand() * 4)) });
+      }
+    }
+    divide = MID0;
+    quote();
+  };
+
+  const event = () => {
+    const r = rand();
+    const bid = bestBid();
+    const ask = bestAsk();
+    if (r < 0.5) {
+      // Add: a passive order joins the back of its level.
+      const buy = rand() < 0.5;
+      const p = buy ? bid - Math.floor(rand() * 3) : ask + Math.floor(rand() * 3);
+      const size = 100 * (1 + Math.floor(rand() * 4));
+      level(p).push({ id: nextId++, size });
+      log("A", `A ${buy ? "B" : "S"} ${size} @ ${fmt(p)}`);
+    } else if (r < 0.75) {
+      // Cancel someone's resting order.
+      const levels = [...book.entries()].filter(([, q]) => q.some((o) => !o.mm));
+      if (!levels.length) return;
+      const [p, q] = levels[Math.floor(rand() * levels.length)];
+      const others = q.filter((o) => !o.mm);
+      const o = others[Math.floor(rand() * others.length)];
+      q.splice(q.indexOf(o), 1);
+      log("X", `X #${o.id} @ ${fmt(p)}`);
+    } else if (r < 0.95) {
+      // Execute: an incoming order eats the best level on the other side, oldest first.
+      const buy = rand() < 0.5;
+      const p = buy ? ask : bid;
+      const q = level(p);
+      let want = 100 * (1 + Math.floor(rand() * 5));
+      log("E", `E ${buy ? "B" : "S"} ${want} → ${fmt(p)}`);
+      while (want > 0 && q.length) {
+        const o = q[0];
+        const take = Math.min(want, o.size);
+        o.size -= take;
+        want -= take;
+        o.hit = t;
+        if (o.mm) {
+          // The market maker sold at its ask or bought at its bid.
+          const sign = buy ? -1 : 1;
+          inv += sign * take;
+          cash -= sign * take * (p / 100);
+          cash -= FEE * (take / 100);
+          fills += 1;
+        }
+        if (o.size <= 0) q.shift();
+      }
+      // The touch moved: shift the dividing line if a side emptied.
+      if (!q.length) divide += buy ? 1 : -1;
+    } else {
+      // Replace: cancel and re-add, losing time priority.
+      const levels = [...book.entries()].filter(([, q]) => q.some((o) => !o.mm) && q.length > 1);
+      if (!levels.length) return;
+      const [p, q] = levels[Math.floor(rand() * levels.length)];
+      const o = q.find((x) => !x.mm)!;
+      q.splice(q.indexOf(o), 1);
+      const np = isBid(p) ? Math.min(divide, p + (rand() < 0.5 ? 0 : -1)) : Math.max(divide + 1, p + (rand() < 0.5 ? 0 : 1));
+      level(np).push({ id: o.id, size: o.size });
+      log("U", `U #${o.id} → ${fmt(np)}`);
+    }
+    // Keep the book within the window around the touch, and the quotes up.
+    for (const [p, q] of book) if (!q.length || Math.abs(p - divide) > DEPTH + 3) book.delete(p);
+    quote();
+  };
 
   return {
     reset() {
-      rand = mulberry32(31);
-      bids = Array.from({ length: N }, (_, i) => ({ qty: 20 + rand() * 60 + i * 6, flash: 0 }));
-      asks = Array.from({ length: N }, (_, i) => ({ qty: 20 + rand() * 60 + i * 6, flash: 0 }));
-      mid = 100.0;
-      tickAcc = 0;
-      matchAcc = 0;
-      matched = 0;
-      lastFill = 0;
+      t = 0;
+      rand = mulberry32(41);
+      nextId = 8000;
+      msgs = [];
+      msgIn = 0;
+      lat = [];
+      hist = new Array(BINS).fill(0);
+      pnl = 0;
+      cash = 0;
+      inv = 0;
+      pnlLine = [];
+      pnlAcc = 0;
+      fills = 0;
+      seed();
+      for (let i = 0; i < 400; i++) record();
     },
     step(dt) {
-      tickAcc += dt;
-      matchAcc += dt;
-      for (const l of [...bids, ...asks]) l.flash = Math.max(0, l.flash - dt * 2.2);
-      while (tickAcc > 0.18) {
-        tickAcc -= 0.18;
-        const side = rand() < 0.5 ? bids : asks;
-        const i = Math.floor(rand() * N);
-        side[i].qty = Math.max(4, Math.min(120, side[i].qty + (rand() - 0.5) * 30));
+      t += dt;
+      msgIn -= dt;
+      while (msgIn <= 0) {
+        msgIn += 0.11 + rand() * 0.12;
+        event();
+        // Each message on screen stands for many replayed ones in the histogram.
+        for (let i = 0; i < 6; i++) record();
       }
-      if (matchAcc > 1.1) {
-        matchAcc = 0;
-        // A crossing order takes liquidity from the top of one side.
-        const side = rand() < 0.5 ? bids : asks;
-        const take = 15 + rand() * 40;
-        let left = take;
-        for (let i = 0; i < N && left > 0; i++) {
-          const fill = Math.min(side[i].qty, left);
-          side[i].qty -= fill;
-          side[i].flash = 1;
-          left -= fill;
-          if (side[i].qty < 4) side[i].qty = 4 + rand() * 20;
-        }
-        matched += 1;
-        lastFill = take - left;
-        mid += (side === bids ? -1 : 1) * 0.01;
+      const mid = (bestBid() + bestAsk()) / 200;
+      pnl = cash + inv * mid;
+      pnlAcc += dt;
+      if (pnlAcc > 0.25) {
+        pnlAcc = 0;
+        pnlLine = [...pnlLine, pnl].slice(-80);
       }
+      // Drift back toward the original prices so the ladder stays in view.
+      if (Math.abs(divide - MID0) > 3 && rand() < dt * 0.4) divide += divide > MID0 ? -1 : 1;
     },
-    draw(c, env) {
-      const { pal, w, h } = env;
-      const top = 22;
-      const bottom = h - 26;
-      const rowH = (bottom - top) / N;
-      const centerW = 44;
-      const cx = w / 2;
-      const half = (w - centerW) / 2 - 14;
-      const good = pal.glow ? "#4ade80" : "#15803d";
-      const bad = pal.glow ? "#fb7185" : "#be123c";
-      for (let i = 0; i < N; i++) {
-        const y = top + i * rowH;
-        const bh = rowH - 4;
-        // Bid (left of centre), best bid at the top.
-        const b = bids[i];
-        const bw = (b.qty / 120) * half;
-        c.fillStyle = rgba(good, 0.35 + 0.65 * b.flash);
-        c.fillRect(cx - centerW / 2 - bw, y + 2, bw, bh);
-        // Ask (right of centre), best ask at the top.
-        const a = asks[i];
-        const aw = (a.qty / 120) * half;
-        c.fillStyle = rgba(bad, 0.35 + 0.65 * a.flash);
-        c.fillRect(cx + centerW / 2, y + 2, aw, bh);
-        // Flash outline for matched levels.
-        if (b.flash > 0.5) {
-          c.strokeStyle = rgba(pal.text === "#e6edf7" ? "#e6edf7" : "#15213a", (b.flash - 0.5) * 2);
-          c.strokeRect(cx - centerW / 2 - bw, y + 2, bw, bh);
-        }
-        if (a.flash > 0.5) {
-          c.strokeStyle = rgba(pal.text === "#e6edf7" ? "#e6edf7" : "#15213a", (a.flash - 0.5) * 2);
-          c.strokeRect(cx + centerW / 2, y + 2, aw, bh);
-        }
-        // Prices in the centre column.
-        c.font = env.monoSmall;
+    draw(c, env: SimEnv) {
+      const { pal } = env;
+      const compact = env.h < 200;
+      const family = env.mono.replace(/^\S+ \S+ /, "");
+      const font = (size: number, weight = 600) => `${weight} ${size}px ${family}`;
+      const pad = compact ? 6 : 12;
+      c.textBaseline = "alphabetic";
+      if (!compact) label(c, env, "order book replay", pad, 13);
+
+      const top = compact ? 12 : 36;
+      const stratH = compact ? 16 : 42;
+      const bottom = env.h - stratH - (compact ? 4 : 10);
+      const feedW = compact ? 0 : env.w * 0.2;
+      const lx = pad + feedW + (compact ? 0 : 16);
+      const lw = compact ? env.w * 0.46 : env.w * 0.42;
+      const hx = lx + lw + (compact ? 10 : 24);
+      const hw = env.w - pad - hx;
+
+      // ITCH feed.
+      if (!compact) {
+        c.font = font(10, 600);
+        c.textAlign = "left";
         c.fillStyle = pal.muted;
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        c.fillText((mid - 0.005 - i * 0.01).toFixed(2), cx - centerW / 4 - 2, y + rowH / 2);
-        c.fillText((mid + 0.005 + i * 0.01).toFixed(2), cx + centerW / 4 + 2, y + rowH / 2);
+        c.fillText("ITCH 5.0 messages", pad, top - 8);
+        const colors: Record<Msg["kind"], string> = { A: env.lane, E: pal.warn, X: pal.muted, U: pal.text };
+        const lh = 15;
+        msgs.slice(0, Math.floor((bottom - top) / lh)).forEach((m, i) => {
+          c.globalAlpha = Math.max(0.25, 1 - i * 0.06);
+          c.font = font(9.5, 600);
+          c.fillStyle = colors[m.kind];
+          c.fillText(m.text, pad, top + 10 + i * lh);
+        });
+        c.globalAlpha = 1;
       }
-      // Spread marker.
-      c.strokeStyle = pal.line;
-      c.setLineDash([2, 3]);
-      c.beginPath();
-      c.moveTo(cx, top - 4);
-      c.lineTo(cx, bottom);
-      c.stroke();
-      c.setLineDash([]);
-      label(c, env, "bids", 14, 14, "left", good);
-      label(c, env, "asks", w - 14, 14, "right", bad);
-      label(c, env, `matched ${matched} · last fill ${lastFill.toFixed(0)}`, 14, h - 9);
-      label(c, env, "price-time priority", w - 14, h - 9, "right");
+
+      // Price ladder: asks above, bids below.
+      const bid = bestBid();
+      const ask = bestAsk();
+      const prices: number[] = [];
+      for (let k = DEPTH; k >= 1; k--) prices.push(ask + k - 1);
+      for (let k = 0; k < DEPTH; k++) prices.push(bid - k);
+      const rows = prices.length;
+      const gap = compact ? 2 : 6;
+      const rowH = (bottom - top - gap) / rows;
+      const priceW = compact ? 34 : 56;
+      const unit = (lw - priceW - 6) / 2400;
+      if (!compact) {
+        c.font = font(10, 600);
+        c.textAlign = "left";
+        c.fillStyle = pal.muted;
+        c.fillText("price ladder · FIFO queue per level", lx, top - 8);
+      }
+      prices.forEach((p, i) => {
+        const y = top + i * rowH + (i >= DEPTH ? gap : 0);
+        const isAsk = i < DEPTH;
+        const side = isAsk ? pal.bad : pal.good;
+        c.font = font(compact ? 7.5 : 9.5, 700);
+        c.textAlign = "left";
+        c.fillStyle = side;
+        c.fillText(fmt(p), lx, y + rowH / 2 + 3);
+        let x = lx + priceW;
+        const h = rowH - (compact ? 2 : 4);
+        for (const o of book.get(p) ?? []) {
+          const w = Math.max(3, o.size * unit - 1.5);
+          if (x + w > lx + lw) break;
+          const flash = o.hit !== undefined ? clamp(1 - (t - o.hit) / 0.4) : 0;
+          c.fillStyle = flash > 0 ? rgba(pal.warn, 0.5 + 0.5 * flash) : rgba(side, o.mm ? 0.45 : 0.28);
+          c.fillRect(x, y + 1, w, h);
+          if (o.mm) {
+            c.strokeStyle = env.lane;
+            c.lineWidth = 1.4;
+            c.strokeRect(x + 0.5, y + 1.5, w - 1, h - 1);
+          }
+          x += w + 1.5;
+        }
+      });
+      // The spread.
+      const sy = top + DEPTH * rowH + gap / 2;
+      if (!compact) {
+        c.font = font(8.5, 600);
+        c.textAlign = "right";
+        c.fillStyle = pal.muted;
+        c.fillText(`spread ${ask - bid}¢`, lx + lw, sy + 3);
+      }
+
+      // Latency histogram.
+      const counts = hist;
+      const max = Math.max(...counts, 1);
+      const hTop = top + (compact ? 4 : 10);
+      const hBot = bottom - (compact ? 10 : 22);
+      c.font = font(compact ? 7.5 : 10, 600);
+      c.textAlign = "left";
+      c.fillStyle = pal.muted;
+      c.fillText(compact ? "latency" : "matching latency per order", hx, top - (compact ? 2 : 8));
+      const bw = hw / BINS;
+      counts.forEach((n, i) => {
+        const h = (hBot - hTop) * Math.sqrt(n / max);
+        c.fillStyle = rgba(env.lane, 0.75);
+        c.fillRect(hx + i * bw, hBot - h, Math.max(1, bw - 1.5), h);
+      });
+      const xOf = (v: number) => hx + (Math.log(v / LAT_MIN) / Math.log(LAT_MAX / LAT_MIN)) * hw;
+      const ns = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)} µs` : `${Math.round(v)} ns`);
+      const marks: [string, number, string][] = [
+        ["p50", pct(0.5), pal.good],
+        ["p99", pct(0.99), pal.warn],
+        ["p99.9", pct(0.999), pal.bad],
+      ];
+      marks.forEach(([name, v, col], i) => {
+        const x = xOf(v);
+        c.strokeStyle = col;
+        c.lineWidth = 1.2;
+        c.setLineDash([3, 2]);
+        c.beginPath();
+        c.moveTo(x, hTop - 2);
+        c.lineTo(x, hBot);
+        c.stroke();
+        c.setLineDash([]);
+        if (!compact) {
+          c.font = font(9, 700);
+          c.textAlign = "left";
+          c.fillStyle = col;
+          c.fillText(`${name} ${ns(v)}`, Math.min(x + 3, hx + hw - 70), hTop + 8 + i * 12);
+        }
+      });
+      c.font = font(compact ? 7 : 9, 600);
+      c.fillStyle = pal.muted;
+      c.textAlign = "left";
+      c.fillText(compact ? `p50 ${ns(pct(0.5))}` : "40 ns", hx, hBot + (compact ? 8 : 12));
+      c.textAlign = "right";
+      c.fillText(compact ? `p99 ${ns(pct(0.99))}` : "2.5 µs", hx + hw, hBot + (compact ? 8 : 12));
+      if (!compact) {
+        c.font = font(10, 700);
+        c.fillStyle = pal.text;
+        c.textAlign = "left";
+        const rate = (6.2 + Math.sin(t * 1.3) * 0.08).toFixed(1);
+        c.fillText(`${rate}M orders/s · one core`, hx, bottom + 2);
+      }
+
+      // Strategy panel: the market maker's P&L, fees taken out.
+      const py = env.h - stratH - (compact ? 2 : 4);
+      c.font = font(compact ? 7.5 : 10, 600);
+      c.textAlign = "left";
+      c.fillStyle = env.lane;
+      const head = compact ? `MM P&L $${pnl.toFixed(0)}` : `market maker · quotes at the touch · inventory ${inv >= 0 ? "+" : ""}${inv} · fills ${fills}`;
+      c.fillText(head, pad, py + (compact ? 10 : 12));
+      if (!compact) {
+        c.fillStyle = pnl >= 0 ? pal.good : pal.bad;
+        c.textAlign = "right";
+        c.fillText(`P&L after fees $${pnl.toFixed(2)}`, env.w - pad, py + 12);
+        const lx2 = pad;
+        const lw2 = env.w - pad * 2;
+        const ly = py + 18;
+        const lh = stratH - 20;
+        if (pnlLine.length > 1) {
+          const lo = Math.min(...pnlLine, 0);
+          const hi = Math.max(...pnlLine, 0);
+          const span = hi - lo || 1;
+          const yOf = (v: number) => ly + lh - ((v - lo) / span) * lh;
+          c.strokeStyle = "rgba(255, 255, 255, 0.15)";
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(lx2, yOf(0));
+          c.lineTo(lx2 + lw2, yOf(0));
+          c.stroke();
+          c.beginPath();
+          pnlLine.forEach((v, i) => {
+            const x = lx2 + (lw2 * i) / 79;
+            if (i === 0) c.moveTo(x, yOf(v));
+            else c.lineTo(x, yOf(v));
+          });
+          c.strokeStyle = env.lane;
+          c.lineWidth = 1.5;
+          c.stroke();
+        }
+      }
     },
   };
 }

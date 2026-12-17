@@ -90,8 +90,8 @@ export function Nav() {
           type="button"
           onClick={() => setPaletteOpen(true)}
           className="nav-round"
-          aria-label="Open command palette"
-          title="Command palette (Ctrl or Cmd + K)"
+          aria-label="Search the site"
+          title="Search (Ctrl or Cmd + K, or /)"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
