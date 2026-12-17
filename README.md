@@ -53,7 +53,7 @@ Architecture diagrams are in `src/components/case-study/diagrams/` (one file per
 
 ## Deploying
 
-The site is a static export, so `npm run build` produces `./out`, which any static host can serve. Set `NEXT_PUBLIC_SITE_URL` to the final address (for example `https://mrudulaeluri.com`) so the sitemap, canonical links and link previews use it.
+The site is live at **https://mrudulaeluri.github.io**, served by GitHub Pages. Every push to `main` runs `.github/workflows/deploy.yml`, which builds the static export and publishes `./out`; the update is live a couple of minutes later. The workflow sets `NEXT_PUBLIC_SITE_URL`, so the sitemap, canonical links and link previews use the live address.
 
 ## Themes and keyboard
 

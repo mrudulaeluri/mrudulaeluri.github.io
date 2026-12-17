@@ -2,7 +2,7 @@ export const site = {
   name: "Mrudula Eluri",
   firstName: "Mrudula",
   /** Update this to the final domain before sharing links. Used for metadata, the sitemap and OpenGraph URLs. */
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://mrudulaeluri.vercel.app",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://mrudulaeluri.github.io",
   positioning: "I build AI systems and the backends that keep them running.",
   subtitle: "MS Computer Science at ASU (accelerated 4+1, BS May 2026, 4.0 GPA).",
   location: "Tempe, AZ. Open to relocate.",
