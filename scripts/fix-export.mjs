@@ -1,5 +1,5 @@
 /**
- * Normalizes segment prefetch files in ./out after a static export on Windows.
+ * Post-export fixes to ./out. First, normalizes segment prefetch files after a static export on Windows.
  *
  * Next's exporter builds these filenames from a relative path. On Windows that
  * path uses backslashes, which survive the slash-to-dot conversion and end up
@@ -51,3 +51,31 @@ await walk(OUT, async (dir) => {
   moved += await flatten(dir);
 });
 if (moved > 0) console.log(`fix-export: flattened ${moved} segment prefetch file${moved === 1 ? "" : "s"}`);
+
+/**
+ * Link-preview images. Next exports them as extensionless files named opengraph-image,
+ * which GitHub Pages serves as application/octet-stream, so LinkedIn, Slack and others may
+ * skip them. Each gets a .png copy, and every page's meta tags point at the copy instead.
+ */
+const images = [];
+const pages = [];
+async function collect(dir) {
+  for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) await collect(full);
+    else if (e.name === "opengraph-image") images.push(full);
+    else if (e.name.endsWith(".html")) pages.push(full);
+  }
+}
+await collect(OUT);
+for (const img of images) await fs.copyFile(img, `${img}.png`);
+let rewritten = 0;
+for (const page of pages) {
+  const html = await fs.readFile(page, "utf8");
+  const next = html.replace(/\/opengraph-image\?[0-9a-z]+"/g, '/opengraph-image.png"');
+  if (next !== html) {
+    await fs.writeFile(page, next);
+    rewritten++;
+  }
+}
+if (images.length > 0) console.log(`fix-export: ${images.length} preview images as .png, ${rewritten} pages updated`);
