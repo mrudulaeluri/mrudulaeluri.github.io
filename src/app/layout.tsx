@@ -42,7 +42,7 @@ const FontSwitcher =
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name}: AI systems and the backends that keep them running`,
+    default: `${site.name}'s Portfolio`,
     template: `%s | ${site.name}`,
   },
   description: site.description,
